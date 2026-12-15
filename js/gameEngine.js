@@ -1,5 +1,12 @@
 (function (root) {
-  const { HEROES, SKILL_TIERS, SHARD_POOL, SHARD_CONFIG, MAX_SQUAD_SIZE, FACTIONS } = root.GameData;
+  const {
+    HEROES,
+    SKILL_TIERS,
+    SHARD_POOL,
+    DUPLICATE_ADAMANTIUM_BY_RARITY,
+    MAX_SQUAD_SIZE,
+    FACTIONS
+  } = root.GameData;
   const { xpForNextLevel, computeHeroStats } = root.StatsCurves;
 
   function pushLog(state, message) {
@@ -11,7 +18,7 @@
   }
 
   function createHeroInstance() {
-    return { level: 1, xp: 0, rankStars: 1, skillTier: 0, gearPieces: 0, copies: 1 };
+    return { level: 1, xp: 0, rankStars: 1, skillTier: 0, gearPieces: 0 };
   }
 
   function getSquadValidation(state, squadIds = null, lockedFaction = null) {
@@ -208,7 +215,6 @@
   function summonHero(state, shardType, rngFn = Math.random) {
     const next = JSON.parse(JSON.stringify(state));
     const safeType = SHARD_POOL.includes(shardType) ? shardType : "C";
-    const cfg = SHARD_CONFIG[safeType] || SHARD_CONFIG.C;
     const available = next.shards[safeType] || 0;
 
     if (available <= 0) {
@@ -241,9 +247,7 @@
       }
       msg = `Nouvelle recrue [${picked.rarity}] : ${picked.name}${autoDeployed ? " (déployé)" : ""} !`;
     } else {
-      const inst = next.ownedHeroes[picked.id];
-      inst.copies = (inst.copies || 1) + 1;
-      const bonusAdam = cfg.duplicateAdamantium;
+      const bonusAdam = DUPLICATE_ADAMANTIUM_BY_RARITY[picked.rarity] || 20;
       next.adamantium += bonusAdam;
       msg = `Doublon ${picked.name} [${picked.rarity}] → +${bonusAdam} Adamantium.`;
     }
@@ -271,8 +275,9 @@
 
   function getHeroEffectiveStats(heroId, inst) {
     const def = findHeroDef(heroId);
-    if (!def || !inst) return { hp: 0, atk: 0, def: 0, spd: 0 };
-    return computeHeroStats(def.base, inst.level, def.rarity, inst.rankStars, inst.gearPieces);
+    if (!def) return { hp: 0, atk: 0, def: 0, spd: 0 };
+    const safeInst = inst || createHeroInstance();
+    return computeHeroStats(def.base, safeInst.level, def.rarity, safeInst.rankStars, safeInst.gearPieces);
   }
 
   root.GameEngine = {

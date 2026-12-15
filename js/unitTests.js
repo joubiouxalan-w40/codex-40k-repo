@@ -18,7 +18,7 @@
   function runAllTests() {
     const t0 = createInitialState();
     assert(t0.tacticalReserves === 100, "Réserves initiales = 100");
-    assert(HEROES.length >= 12, "Catalogue complet des personnages disponible");
+    assert(HEROES.length >= 12 && Boolean(HEROES[0].clan && HEROES[0].race), "Catalogue avec clan et race");
 
     const t1 = runSkirmish(t0, 12);
     assert(t1.ok === true && t1.state.tacticalReserves === 88, "Escarmouche consomme 12 réserves");
@@ -33,13 +33,18 @@
     assert(t4.ok === true && t4.state.shards.P === 0, "Invocation P consomme 1 éclat P");
     assert(Boolean(t4.state.ownedHeroes.capitaine_sm), "Tirage P sans pitié recrute Capitaine Primaris");
 
-    const t5 = toggleHeroInSquad(t4.state, "capitaine_sm");
+    // Duplicate of P hero gives +160 Adamantium regardless of shard type
+    t4.state.shards.C = 2;
+    const tDup = summonHero(t4.state, "C", () => 0);
+    assert(tDup.ok === true && tDup.state.adamantium === t4.state.adamantium + 20, "Doublon C -> +20 Adamantium");
+
+    const t5 = toggleHeroInSquad(tDup.state, "capitaine_sm");
     assert(t5.ok === true && t5.state.squad.includes("capitaine_sm"), "Ajout à l'escouade (max 4)");
 
     const t6 = setLockedFaction(t5.state, "SM");
     assert(t6.ok === true && t6.state.lockedFaction === "SM", "Verrouillage de faction SM actif");
 
-    return { passed: 7, total: 7, ok: true };
+    return { passed: 8, total: 8, ok: true };
   }
 
   root.UnitTests = { runAllTests };

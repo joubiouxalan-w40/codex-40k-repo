@@ -1,9 +1,13 @@
-const CACHE_NAME = "codex-40k-v0.1.3";
+const CACHE_NAME = "codex-40k-v0.1.5";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
+  "./assets/shard-C.jpg",
+  "./assets/shard-B.jpg",
+  "./assets/shard-V.jpg",
+  "./assets/shard-P.jpg",
   "./js/statsCurves.js",
   "./js/gameData.js",
   "./js/gameEngine.js",

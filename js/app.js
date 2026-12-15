@@ -1,6 +1,17 @@
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v013";
-  const { FACTIONS, RARITY_LABELS, SHARD_CONFIG, HEROES, SKILL_TIERS, SHARD_POOL, MAX_SQUAD_SIZE, createInitialState } = root.GameData;
+  const STORAGE_KEY = "codex_40k_state_v015";
+  const {
+    FACTIONS,
+    CLANS,
+    RARITY_LABELS,
+    DUPLICATE_ADAMANTIUM_BY_RARITY,
+    SHARD_CONFIG,
+    HEROES,
+    SKILL_TIERS,
+    SHARD_POOL,
+    MAX_SQUAD_SIZE,
+    createInitialState
+  } = root.GameData;
   const {
     findHeroDef,
     getSquadValidation,
@@ -16,18 +27,10 @@
 
   let activeTab = "deploy";
   let factionFilter = "ALL";
+  let clanFilter = "ALL";
+  let inspectedHeroId = null;
   let state = loadState();
   let testResult = { passed: 0, total: 0, ok: false, error: "" };
-
-  function shardSvg(code, color) {
-    return `
-      <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
-        <polygon points="18,3 31,13 26,32 10,32 5,13" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2" />
-        <polygon points="18,8 26,15 22,27 14,27 10,15" fill="${color}" fill-opacity="0.55" />
-        <text x="18" y="21" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">${code}</text>
-      </svg>
-    `;
-  }
 
   function topBarIcons() {
     return {
@@ -62,6 +65,7 @@
 
   function resetState() {
     state = createInitialState();
+    inspectedHeroId = null;
     saveState();
     render();
   }
@@ -71,7 +75,7 @@
       const res = runAllTests();
       testResult = { passed: res.passed, total: res.total, ok: res.ok, error: "" };
     } catch (err) {
-      testResult = { passed: 0, total: 7, ok: false, error: err && err.message ? err.message : String(err) };
+      testResult = { passed: 0, total: 8, ok: false, error: err && err.message ? err.message : String(err) };
     }
   }
 
@@ -102,7 +106,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.3)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.5)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -160,7 +164,7 @@
                 <span class="badge badge-faction">${def.faction}</span>
                 <span class="badge">${def.rarity}</span>
               </div>
-              <div class="muted">${FACTIONS[def.faction] || def.faction} · Niv.${inst.level} · Exemplaires: ${inst.copies || 1}</div>
+              <div class="muted">${FACTIONS[def.faction] || def.faction} · ${CLANS[def.clan] || def.clan} · Niv.${inst.level}</div>
             </div>
           </div>
           <div class="row-actions">
@@ -307,18 +311,80 @@
     });
   }
 
+  function renderHeroDetailModal() {
+    if (!inspectedHeroId) return "";
+    const def = findHeroDef(inspectedHeroId);
+    if (!def) return "";
+
+    const owned = Boolean(state.ownedHeroes[def.id]);
+    const inst = state.ownedHeroes[def.id] || { level: 1, rankStars: 1, skillTier: 0, gearPieces: 0 };
+    const stats = getHeroEffectiveStats(def.id, inst);
+    const tierLabel = SKILL_TIERS[inst.skillTier] || SKILL_TIERS[0];
+    const dupGain = DUPLICATE_ADAMANTIUM_BY_RARITY[def.rarity] || 20;
+
+    return `
+      <div class="modal-backdrop" id="hero-modal-backdrop" role="dialog" aria-modal="true" aria-label="${def.name}">
+        <div class="modal-card rarity-border-${def.rarity}">
+          <div class="modal-top">
+            <div class="modal-portrait rarity-${def.rarity} ${owned ? "is-recruited" : "is-unrecruited"}">
+              <span class="modal-sigil">${def.sigil}</span>
+            </div>
+            <div class="modal-title-block">
+              <div class="hero-name-line">
+                <h3>${def.name}</h3>
+                <span class="badge">${def.rarity}</span>
+              </div>
+              <div class="muted">${owned ? "Recruté" : "Non recruté"} · Doublon : +${dupGain} Adam.</div>
+              <div class="modal-tags">
+                <span class="badge badge-faction">${FACTIONS[def.faction] || def.faction}</span>
+                <span class="badge">${CLANS[def.clan] || def.clan}</span>
+                <span class="badge">${def.race}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-progress-bar">
+            <span>Niveau <strong>${inst.level}</strong></span>
+            <span>Rang <strong>★${inst.rankStars}</strong></span>
+            <span>Équipement <strong>${inst.gearPieces}/4</strong></span>
+          </div>
+
+          <div class="modal-stats-grid">
+            <div class="stat-cell"><span class="muted">PV</span><strong>${stats.hp}</strong></div>
+            <div class="stat-cell"><span class="muted">ATQ</span><strong>${stats.atk}</strong></div>
+            <div class="stat-cell"><span class="muted">DEF</span><strong>${stats.def}</strong></div>
+            <div class="stat-cell"><span class="muted">VIT</span><strong>${stats.spd}</strong></div>
+          </div>
+
+          <div class="modal-skill-box">
+            <div class="card-header-row">
+              <strong>Compétence : ${def.skill ? def.skill.name : "Technique"}</strong>
+              <span class="badge badge-faction">${tierLabel}</span>
+            </div>
+            <div class="muted">${def.skill ? def.skill.desc : ""}</div>
+          </div>
+
+          <button type="button" id="btn-close-modal" class="btn btn-primary">Fermer la fiche</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderRequisitionsTab(container) {
     const shardCardsHtml = SHARD_POOL.map((code) => {
       const cfg = SHARD_CONFIG[code];
       const qty = state.shards[code] || 0;
       return `
         <div class="shard-card shard-${code}">
-          <div class="shard-emblem">${shardSvg(code, cfg.color)}</div>
+          <div class="shard-artwork-box">
+            <img src="${cfg.artwork}" alt="${cfg.label}" />
+            <span class="shard-artwork-badge" style="color:${cfg.color};border-color:${cfg.color};">${code}</span>
+          </div>
           <div class="shard-title">${cfg.label}</div>
           <div class="shard-count">${qty} en stock</div>
           <div class="muted">${cfg.description}</div>
           <button type="button" class="btn ${code === "C" ? "btn-primary" : ""}" data-summon="${code}" ${qty <= 0 ? "disabled" : ""}>
-            Invoquer (${code})
+            Invoquer (1 éclat)
           </button>
         </div>
       `;
@@ -330,37 +396,46 @@
          </div>`
       : "";
 
-    const filterBtnsHtml = ["ALL", "GI", "SM", "OR", "CH"].map((code) => {
-      const label = code === "ALL" ? "Tous" : code;
-      return `<button type="button" class="btn btn-sm ${factionFilter === code ? "btn-active" : ""}" data-filter="${code}">${label}</button>`;
+    const factionBtnsHtml = ["ALL", "GI", "SM", "OR", "CH"].map((code) => {
+      const label = code === "ALL" ? "Toutes factions" : code;
+      return `<button type="button" class="btn btn-sm ${factionFilter === code ? "btn-active" : ""}" data-filter-faction="${code}">${label}</button>`;
     }).join("");
 
-    const filteredHeroes = HEROES.filter((h) => factionFilter === "ALL" || h.faction === factionFilter);
+    const availableClans = Object.keys(CLANS).filter((cKey) =>
+      HEROES.some((h) => (factionFilter === "ALL" || h.faction === factionFilter) && h.clan === cKey)
+    );
+    if (clanFilter !== "ALL" && !availableClans.includes(clanFilter)) {
+      clanFilter = "ALL";
+    }
+
+    const clanBtnsHtml = ["ALL"].concat(availableClans).map((cKey) => {
+      const label = cKey === "ALL" ? "Tous clans" : CLANS[cKey];
+      return `<button type="button" class="btn btn-sm ${clanFilter === cKey ? "btn-active" : ""}" data-filter-clan="${cKey}">${label}</button>`;
+    }).join("");
+
+    const filteredHeroes = HEROES.filter((h) => {
+      const matchFaction = factionFilter === "ALL" || h.faction === factionFilter;
+      const matchClan = clanFilter === "ALL" || h.clan === clanFilter;
+      return matchFaction && matchClan;
+    });
+
     const ownedCount = Object.keys(state.ownedHeroes || {}).length;
 
-    const codexListHtml = filteredHeroes.map((h) => {
+    const squareGridHtml = filteredHeroes.map((h) => {
       const owned = Boolean(state.ownedHeroes[h.id]);
-      const copies = owned ? (state.ownedHeroes[h.id].copies || 1) : 0;
-      const statusBadge = owned
-        ? `<span class="status-chip status-owned">Recruté x${copies}</span>`
-        : `<span class="status-chip status-locked">Disponible</span>`;
-
       return `
-        <div class="hero-row">
-          <div class="hero-left">
-            <div class="portrait-box rarity-${h.rarity}">${h.sigil}</div>
-            <div class="hero-meta">
-              <div class="hero-name-line">
-                <strong>${h.name}</strong>
-                <span class="badge badge-faction">${h.faction}</span>
-                <span class="badge">${h.rarity}</span>
-              </div>
-              <div class="muted">${FACTIONS[h.faction]} · ${RARITY_LABELS[h.rarity] || h.rarity}</div>
-              <div class="muted">PV ${h.base.hp} · ATQ ${h.base.atk} · DEF ${h.base.def} · VIT ${h.base.spd}</div>
-            </div>
+        <button
+          type="button"
+          class="hero-square rarity-${h.rarity} ${owned ? "is-recruited" : "is-unrecruited"}"
+          data-inspect-hero="${h.id}"
+          aria-label="${h.name} — ${owned ? "Recruté" : "Non recruté"}"
+        >
+          <div class="hero-square-art">${h.sigil}</div>
+          <div class="hero-square-footer">
+            <span class="hero-square-name">${h.name}</span>
+            <span class="hero-square-sub">${h.faction} · ${h.rarity}</span>
           </div>
-          ${statusBadge}
-        </div>
+        </button>
       `;
     }).join("");
 
@@ -368,20 +443,29 @@
       <div class="card">
         <div class="card-header-row">
           <h2>Réquisitions d'éclats</h2>
-          <span class="badge badge-faction">Sans pitié</span>
+          <span class="badge badge-faction">1 tirage / clic</span>
         </div>
-        <p class="muted">Tirage direct : aucune pitié garantie, les doublons se convertissent en Adamantium.</p>
+        <p class="muted">Tirage unique sans pitié. Doublons convertis en Adamantium : C (+20), B (+45), V (+90), P (+160).</p>
         ${lastSummonHtml}
         <div class="shard-grid">${shardCardsHtml}</div>
       </div>
+
       <div class="card">
         <div class="card-header-row">
-          <h2>Liste des personnages</h2>
+          <h2>Personnages</h2>
           <span class="muted">${ownedCount}/${HEROES.length} recrutés</span>
         </div>
-        <div class="faction-filter-bar">${filterBtnsHtml}</div>
-        ${codexListHtml}
+        <div class="filter-section">
+          <div class="muted filter-label">Faction</div>
+          <div class="faction-filter-bar">${factionBtnsHtml}</div>
+          <div class="muted filter-label">Clan</div>
+          <div class="faction-filter-bar">${clanBtnsHtml}</div>
+        </div>
+        <div class="hero-square-grid">
+          ${squareGridHtml || '<p class="muted">Aucun personnage pour ce filtre.</p>'}
+        </div>
       </div>
+      ${renderHeroDetailModal()}
     `;
 
     container.querySelectorAll("[data-summon]").forEach((btn) => {
@@ -394,12 +478,45 @@
       });
     });
 
-    container.querySelectorAll("[data-filter]").forEach((btn) => {
+    container.querySelectorAll("[data-filter-faction]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        factionFilter = btn.getAttribute("data-filter") || "ALL";
+        factionFilter = btn.getAttribute("data-filter-faction") || "ALL";
+        clanFilter = "ALL";
         render();
       });
     });
+
+    container.querySelectorAll("[data-filter-clan]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clanFilter = btn.getAttribute("data-filter-clan") || "ALL";
+        render();
+      });
+    });
+
+    container.querySelectorAll("[data-inspect-hero]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        inspectedHeroId = btn.getAttribute("data-inspect-hero");
+        render();
+      });
+    });
+
+    const closeBtn = document.getElementById("btn-close-modal");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        inspectedHeroId = null;
+        render();
+      });
+    }
+
+    const backdrop = document.getElementById("hero-modal-backdrop");
+    if (backdrop) {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) {
+          inspectedHeroId = null;
+          render();
+        }
+      });
+    }
   }
 
   function render() {
@@ -423,6 +540,7 @@
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeTab = btn.getAttribute("data-tab") || "deploy";
+        inspectedHeroId = null;
         render();
       });
     });
