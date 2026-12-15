@@ -1,5 +1,5 @@
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v011";
+  const STORAGE_KEY = "codex_40k_state_v012";
   const { FACTIONS, HEROES, SKILL_TIERS, createInitialState } = root.GameData;
   const { findHeroDef, runSkirmish, upgradeGearPiece, applyBook, summonHero, getHeroEffectiveStats } = root.GameEngine;
   const { runAllTests } = root.UnitTests;
@@ -61,7 +61,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.1)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.2)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;

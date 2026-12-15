@@ -54,7 +54,7 @@
       },
       squad: ["conscrit_gi"],
       battleCount: 0,
-      lastLog: ["Prêt pour le déploiement v0.1.1."]
+      lastLog: ["Prêt pour le déploiement v0.1.2."]
     };
   }
 
