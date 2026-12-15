@@ -1,10 +1,10 @@
 {
-  "name": "Codex Tactics 40K — v0.1",
+  "name": "Codex Tactics 40K",
   "short_name": "Codex 40K",
-  "start_url": "./index.html",
+  "description": "PWA tactique 4v4 inspirée de l'univers 40K (v0.1.1)",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#111317",
-  "theme_color": "#c9a24d",
-  "icons": []
+  "background_color": "#0d0f14",
+  "theme_color": "#0d0f14"
 }
