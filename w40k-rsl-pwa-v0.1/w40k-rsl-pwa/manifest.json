@@ -1,0 +1,10 @@
+{
+  "name": "Codex Tactics 40K — v0.1",
+  "short_name": "Codex 40K",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111317",
+  "theme_color": "#c9a24d",
+  "icons": []
+}

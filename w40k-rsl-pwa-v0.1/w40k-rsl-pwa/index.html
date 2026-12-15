@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#c9a24d" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>Codex Tactics 40K — v0.1</title>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <div class="top-row">
+        <span id="cmd-rank" class="badge">Rang Cmd 1</span>
+        <span id="tactical-reserves" class="badge badge-gold">⚡ 100/100</span>
+        <span id="adamantium-count" class="badge">⚙ 120 Adam.</span>
+      </div>
+      <div class="sub-row">
+        <span id="books-count" class="mini-stat">Livres: +1(2) +2(1) +3(1)</span>
+        <span id="shards-count" class="mini-stat">Éclats: C(2) B(1) V(0) P(0)</span>
+        <button id="btn-reset-save" class="btn-tiny" type="button" title="Réinitialiser sauvegarde">Reset</button>
+      </div>
+    </header>
+
+    <section id="test-banner" class="test-banner hidden"></section>
+
+    <main id="view-container" class="view-container"></main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button class="nav-btn active" data-tab="deploiement" type="button">
+        <span class="nav-ico">⚔</span>
+        <span>Déploiement</span>
+      </button>
+      <button class="nav-btn" data-tab="arsenal" type="button">
+        <span class="nav-ico">🛡</span>
+        <span>Arsenal</span>
+      </button>
+      <button class="nav-btn" data-tab="instruction" type="button">
+        <span class="nav-ico">📜</span>
+        <span>Instruction</span>
+      </button>
+      <button class="nav-btn" data-tab="requisitions" type="button">
+        <span class="nav-ico">✦</span>
+        <span>Réquisitions</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="js/statsCurves.js"></script>
+  <script src="js/gameData.js"></script>
+  <script src="js/gameEngine.js"></script>
+  <script src="js/unitTests.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
