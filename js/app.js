@@ -1,18 +1,54 @@
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v012";
-  const { FACTIONS, HEROES, SKILL_TIERS, createInitialState } = root.GameData;
-  const { findHeroDef, runSkirmish, upgradeGearPiece, applyBook, summonHero, getHeroEffectiveStats } = root.GameEngine;
+  const STORAGE_KEY = "codex_40k_state_v013";
+  const { FACTIONS, RARITY_LABELS, SHARD_CONFIG, HEROES, SKILL_TIERS, SHARD_POOL, MAX_SQUAD_SIZE, createInitialState } = root.GameData;
+  const {
+    findHeroDef,
+    getSquadValidation,
+    setLockedFaction,
+    toggleHeroInSquad,
+    runSkirmish,
+    upgradeGearPiece,
+    applyBook,
+    summonHero,
+    getHeroEffectiveStats
+  } = root.GameEngine;
   const { runAllTests } = root.UnitTests;
 
   let activeTab = "deploy";
+  let factionFilter = "ALL";
   let state = loadState();
   let testResult = { passed: 0, total: 0, ok: false, error: "" };
+
+  function shardSvg(code, color) {
+    return `
+      <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <polygon points="18,3 31,13 26,32 10,32 5,13" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2" />
+        <polygon points="18,8 26,15 22,27 14,27 10,15" fill="${color}" fill-opacity="0.55" />
+        <text x="18" y="21" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">${code}</text>
+      </svg>
+    `;
+  }
+
+  function topBarIcons() {
+    return {
+      rank: `<svg class="pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>`,
+      energy: `<svg class="pill-svg" viewBox="0 0 24 24" fill="none" stroke="#f2c45a" stroke-width="2.2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+      adam: `<svg class="pill-svg" viewBox="0 0 24 24" fill="none" stroke="#8fa1b8" stroke-width="2"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5"/><circle cx="12" cy="12" r="3"/></svg>`
+    };
+  }
 
   function loadState() {
     try {
       const raw = root.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return Object.assign(createInitialState(), JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        return Object.assign(base, parsed, {
+          books: Object.assign({}, base.books, parsed.books || {}),
+          shards: Object.assign({}, base.shards, parsed.shards || {}),
+          ownedHeroes: Object.assign({}, base.ownedHeroes, parsed.ownedHeroes || {}),
+          squad: Array.isArray(parsed.squad) ? parsed.squad : base.squad
+        });
       }
     } catch (_) {}
     return createInitialState();
@@ -35,20 +71,25 @@
       const res = runAllTests();
       testResult = { passed: res.passed, total: res.total, ok: res.ok, error: "" };
     } catch (err) {
-      testResult = { passed: 0, total: 5, ok: false, error: err && err.message ? err.message : String(err) };
+      testResult = { passed: 0, total: 7, ok: false, error: err && err.message ? err.message : String(err) };
     }
   }
 
   function renderTopBar() {
     const topEl = document.getElementById("top-bar");
     if (!topEl) return;
+    const icons = topBarIcons();
+    const lockTxt = state.lockedFaction ? ` · ${state.lockedFaction}` : "";
+
     topEl.innerHTML = `
-      <div class="top-pill">Rang Cmd ${state.cmdRank}</div>
-      <div class="top-pill">⚡ ${state.tacticalReserves}/${state.maxReserves}</div>
-      <div class="top-pill">⚙ ${state.adamantium} Adam.</div>
+      <div class="top-pill top-pill-gold">${icons.rank}<span>Rang ${state.cmdRank}${lockTxt}</span></div>
+      <div class="top-pill">${icons.energy}<span>${state.tacticalReserves}/${state.maxReserves}</span></div>
+      <div class="top-pill">${icons.adam}<span>${state.adamantium} Adam.</span></div>
       <div class="top-subbar">
-        <span>Livres: +1(${state.books[1] || 0}) +2(${state.books[2] || 0}) +3(${state.books[3] || 0})</span>
-        <span>Éclats: C(${state.shards.C || 0}) B(${state.shards.B || 0}) V(${state.shards.V || 0}) P(${state.shards.P || 0})</span>
+        <div class="subbar-group">
+          <span class="mini-tag">Livres +1(${state.books[1] || 0}) +2(${state.books[2] || 0}) +3(${state.books[3] || 0})</span>
+          <span class="mini-tag">Éclats C(${state.shards.C || 0}) B(${state.shards.B || 0}) V(${state.shards.V || 0}) P(${state.shards.P || 0})</span>
+        </div>
         <button type="button" id="btn-reset" class="reset-btn">Reset</button>
       </div>
     `;
@@ -61,7 +102,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.2)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.3)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -69,17 +110,65 @@
   }
 
   function renderDeployTab(container) {
-    const squadHtml = state.squad.map((heroId) => {
+    const squadList = state.squad || [];
+    const validation = getSquadValidation(state);
+
+    const factionButtonsHtml = ["ALL", "GI", "SM", "OR", "CH"].map((code) => {
+      const isSelected = (code === "ALL" && !state.lockedFaction) || state.lockedFaction === code;
+      const label = code === "ALL" ? "Libre" : `Lock ${code}`;
+      return `<button type="button" class="btn btn-sm ${isSelected ? "btn-active" : ""}" data-lock="${code}">${label}</button>`;
+    }).join("");
+
+    const squadHtml = squadList.map((heroId) => {
       const def = findHeroDef(heroId);
       const inst = state.ownedHeroes[heroId];
       const stats = getHeroEffectiveStats(heroId, inst);
+      const rarity = def ? def.rarity : "C";
       return `
-        <div class="hero-row">
-          <div>
-            <strong>${def ? def.name : heroId}</strong>
-            <div class="muted">${def ? FACTIONS[def.faction] || def.faction : ""} · Niv.${inst ? inst.level : 1} · ★${inst ? inst.rankStars : 1}</div>
+        <div class="hero-row in-squad">
+          <div class="hero-left">
+            <div class="portrait-box rarity-${rarity}">${def ? def.sigil : "UN"}</div>
+            <div class="hero-meta">
+              <div class="hero-name-line">
+                <strong>${def ? def.name : heroId}</strong>
+                <span class="badge badge-faction">${def ? def.faction : "?"}</span>
+                <span class="badge">${rarity}</span>
+              </div>
+              <div class="muted">Niv.${inst ? inst.level : 1} · ★${inst ? inst.rankStars : 1} · PV ${stats.hp} · ATQ ${stats.atk} · VIT ${stats.spd}</div>
+            </div>
           </div>
-          <div class="muted">PV ${stats.hp} · ATQ ${stats.atk}</div>
+          <button type="button" class="btn btn-sm" data-toggle-squad="${heroId}" ${squadList.length <= 1 ? "disabled" : ""}>Retirer</button>
+        </div>
+      `;
+    }).join("");
+
+    const ownedIds = Object.keys(state.ownedHeroes || {});
+    const reserveRosterHtml = ownedIds.map((heroId) => {
+      const def = findHeroDef(heroId);
+      const inst = state.ownedHeroes[heroId];
+      if (!def || !inst) return "";
+      const inSquad = squadList.includes(heroId);
+      const factionBlocked = Boolean(state.lockedFaction && def.faction !== state.lockedFaction);
+      const canAdd = !inSquad && !factionBlocked && squadList.length < MAX_SQUAD_SIZE;
+      return `
+        <div class="hero-row ${inSquad ? "in-squad" : ""}">
+          <div class="hero-left">
+            <div class="portrait-box rarity-${def.rarity}">${def.sigil}</div>
+            <div class="hero-meta">
+              <div class="hero-name-line">
+                <strong>${def.name}</strong>
+                <span class="badge badge-faction">${def.faction}</span>
+                <span class="badge">${def.rarity}</span>
+              </div>
+              <div class="muted">${FACTIONS[def.faction] || def.faction} · Niv.${inst.level} · Exemplaires: ${inst.copies || 1}</div>
+            </div>
+          </div>
+          <div class="row-actions">
+            ${inSquad
+              ? `<button type="button" class="btn btn-sm" data-toggle-squad="${heroId}" ${squadList.length <= 1 ? "disabled" : ""}>Retirer</button>`
+              : `<button type="button" class="btn btn-sm" data-toggle-squad="${heroId}" ${canAdd ? "" : "disabled"}>${factionBlocked ? "Verrouillé" : "Déployer"}</button>`
+            }
+          </div>
         </div>
       `;
     }).join("");
@@ -88,17 +177,46 @@
 
     container.innerHTML = `
       <div class="card">
-        <h2>Escouade active (4 max)</h2>
+        <div class="card-header-row">
+          <h2>Escouade active (${squadList.length}/${MAX_SQUAD_SIZE})</h2>
+          <span class="badge badge-faction">${state.lockedFaction ? `Faction ${state.lockedFaction}` : "Toutes factions"}</span>
+        </div>
+        <div class="faction-filter-bar">${factionButtonsHtml}</div>
+        <p class="muted">${validation.reason}</p>
         ${squadHtml || '<p class="muted">Aucune unité déployée.</p>'}
-        <button type="button" id="btn-skirmish" class="btn btn-primary" ${state.tacticalReserves < 12 ? "disabled" : ""}>
+        <button type="button" id="btn-skirmish" class="btn btn-primary" ${!validation.valid || state.tacticalReserves < 12 ? "disabled" : ""}>
           Lancer une escarmouche (-12 ⚡)
         </button>
+      </div>
+      <div class="card">
+        <h2>Effectifs recrutés (${ownedIds.length}/${HEROES.length})</h2>
+        ${reserveRosterHtml || '<p class="muted">Aucun personnage recruté.</p>'}
       </div>
       <div class="card">
         <h2>Journal tactique</h2>
         <div class="log-box">${logHtml}</div>
       </div>
     `;
+
+    container.querySelectorAll("[data-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.getAttribute("data-lock");
+        const out = setLockedFaction(state, code === "ALL" ? null : code);
+        state = out.state;
+        saveState();
+        render();
+      });
+    });
+
+    container.querySelectorAll("[data-toggle-squad]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-toggle-squad");
+        const out = toggleHeroInSquad(state, id);
+        state = out.state;
+        saveState();
+        render();
+      });
+    });
 
     const btn = document.getElementById("btn-skirmish");
     if (btn) {
@@ -118,11 +236,14 @@
       const bonusTxt = inst.gearPieces >= 4 ? " (+15% set actif)" : "";
       return `
         <div class="hero-row">
-          <div>
-            <strong>${def ? def.name : heroId}</strong>
-            <div class="muted">Équipement : ${inst.gearPieces}/4${bonusTxt}</div>
+          <div class="hero-left">
+            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${def ? def.sigil : "EQ"}</div>
+            <div class="hero-meta">
+              <strong>${def ? def.name : heroId}</strong>
+              <div class="muted">Équipement : ${inst.gearPieces}/4${bonusTxt}</div>
+            </div>
           </div>
-          <button type="button" class="btn" style="width:auto;" data-gear="${heroId}" ${state.adamantium < 30 || inst.gearPieces >= 4 ? "disabled" : ""}>
+          <button type="button" class="btn btn-sm" data-gear="${heroId}" ${state.adamantium < 30 || inst.gearPieces >= 4 ? "disabled" : ""}>
             +1 Pièce (30)
           </button>
         </div>
@@ -154,11 +275,14 @@
       const tierLabel = SKILL_TIERS[inst.skillTier] || SKILL_TIERS[0];
       return `
         <div class="hero-row">
-          <div>
-            <strong>${def ? def.name : heroId}</strong>
-            <div class="muted">Palier actuel : ${tierLabel}</div>
+          <div class="hero-left">
+            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${def ? def.sigil : "IN"}</div>
+            <div class="hero-meta">
+              <strong>${def ? def.name : heroId}</strong>
+              <div class="muted">Palier actuel : ${tierLabel}</div>
+            </div>
           </div>
-          <button type="button" class="btn" style="width:auto;" data-book="${heroId}" ${(state.books[1] || 0) <= 0 || inst.skillTier >= SKILL_TIERS.length - 1 ? "disabled" : ""}>
+          <button type="button" class="btn btn-sm" data-book="${heroId}" ${(state.books[1] || 0) <= 0 || inst.skillTier >= SKILL_TIERS.length - 1 ? "disabled" : ""}>
             Livre +1
           </button>
         </div>
@@ -184,30 +308,98 @@
   }
 
   function renderRequisitionsTab(container) {
-    const logHtml = (state.lastLog || []).slice(0, 5).map((line) => `<div>${line}</div>`).join("");
+    const shardCardsHtml = SHARD_POOL.map((code) => {
+      const cfg = SHARD_CONFIG[code];
+      const qty = state.shards[code] || 0;
+      return `
+        <div class="shard-card shard-${code}">
+          <div class="shard-emblem">${shardSvg(code, cfg.color)}</div>
+          <div class="shard-title">${cfg.label}</div>
+          <div class="shard-count">${qty} en stock</div>
+          <div class="muted">${cfg.description}</div>
+          <button type="button" class="btn ${code === "C" ? "btn-primary" : ""}" data-summon="${code}" ${qty <= 0 ? "disabled" : ""}>
+            Invoquer (${code})
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    const lastSummonHtml = state.lastSummon
+      ? `<div class="summon-banner">
+           <div><strong>Dernier tirage :</strong> ${state.lastSummon.message}</div>
+         </div>`
+      : "";
+
+    const filterBtnsHtml = ["ALL", "GI", "SM", "OR", "CH"].map((code) => {
+      const label = code === "ALL" ? "Tous" : code;
+      return `<button type="button" class="btn btn-sm ${factionFilter === code ? "btn-active" : ""}" data-filter="${code}">${label}</button>`;
+    }).join("");
+
+    const filteredHeroes = HEROES.filter((h) => factionFilter === "ALL" || h.faction === factionFilter);
+    const ownedCount = Object.keys(state.ownedHeroes || {}).length;
+
+    const codexListHtml = filteredHeroes.map((h) => {
+      const owned = Boolean(state.ownedHeroes[h.id]);
+      const copies = owned ? (state.ownedHeroes[h.id].copies || 1) : 0;
+      const statusBadge = owned
+        ? `<span class="status-chip status-owned">Recruté x${copies}</span>`
+        : `<span class="status-chip status-locked">Disponible</span>`;
+
+      return `
+        <div class="hero-row">
+          <div class="hero-left">
+            <div class="portrait-box rarity-${h.rarity}">${h.sigil}</div>
+            <div class="hero-meta">
+              <div class="hero-name-line">
+                <strong>${h.name}</strong>
+                <span class="badge badge-faction">${h.faction}</span>
+                <span class="badge">${h.rarity}</span>
+              </div>
+              <div class="muted">${FACTIONS[h.faction]} · ${RARITY_LABELS[h.rarity] || h.rarity}</div>
+              <div class="muted">PV ${h.base.hp} · ATQ ${h.base.atk} · DEF ${h.base.def} · VIT ${h.base.spd}</div>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+      `;
+    }).join("");
+
     container.innerHTML = `
       <div class="card">
-        <h2>Réquisitions d'éclats</h2>
-        <p class="muted">Invocation directe sans pitié à partir des éclats disponibles.</p>
-        <button type="button" id="btn-summon-c" class="btn btn-primary" ${(state.shards.C || 0) <= 0 ? "disabled" : ""}>
-          Invoquer avec 1 Éclat C (${state.shards.C || 0} dispo)
-        </button>
+        <div class="card-header-row">
+          <h2>Réquisitions d'éclats</h2>
+          <span class="badge badge-faction">Sans pitié</span>
+        </div>
+        <p class="muted">Tirage direct : aucune pitié garantie, les doublons se convertissent en Adamantium.</p>
+        ${lastSummonHtml}
+        <div class="shard-grid">${shardCardsHtml}</div>
       </div>
       <div class="card">
-        <h2>Derniers rapports</h2>
-        <div class="log-box">${logHtml}</div>
+        <div class="card-header-row">
+          <h2>Liste des personnages</h2>
+          <span class="muted">${ownedCount}/${HEROES.length} recrutés</span>
+        </div>
+        <div class="faction-filter-bar">${filterBtnsHtml}</div>
+        ${codexListHtml}
       </div>
     `;
 
-    const btnC = document.getElementById("btn-summon-c");
-    if (btnC) {
-      btnC.addEventListener("click", () => {
-        const out = summonHero(state, "C");
+    container.querySelectorAll("[data-summon]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.getAttribute("data-summon");
+        const out = summonHero(state, code);
         state = out.state;
         saveState();
         render();
       });
-    }
+    });
+
+    container.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        factionFilter = btn.getAttribute("data-filter") || "ALL";
+        render();
+      });
+    });
   }
 
   function render() {

@@ -1,15 +1,22 @@
 :root {
-  --bg: #0d0f14;
-  --surface: #151922;
-  --surface-2: #1c2230;
-  --border: #2a3244;
-  --text: #e6ecf5;
-  --muted: #95a3b8;
-  --accent: #d4a338;
-  --accent-dim: rgba(212, 163, 56, 0.16);
+  --bg: #0b0e14;
+  --surface: #121722;
+  --surface-2: #182030;
+  --surface-3: #1e283b;
+  --border: #283349;
+  --border-gold: rgba(217, 167, 62, 0.45);
+  --text: #e9eff8;
+  --muted: #93a3bc;
+  --gold: #d9a73e;
+  --gold-bright: #f2c45a;
+  --gold-dim: rgba(217, 167, 62, 0.16);
   --ok: #2ecc71;
   --warn: #f39c12;
   --err: #e74c3c;
+  --shard-c: #8fa1b8;
+  --shard-b: #4ea8de;
+  --shard-v: #b36bff;
+  --shard-p: #f2b830;
 }
 
 * {
@@ -20,7 +27,7 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+  background: radial-gradient(circle at top, #131a29 0%, var(--bg) 58%);
   color: var(--text);
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   min-height: 100vh;
@@ -33,28 +40,58 @@ html, body {
   display: flex;
   flex-direction: column;
   background: var(--bg);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
 }
 
+/* Barre d'en-tête codex */
 .top-bar {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  padding: 10px 10px 6px;
-  background: var(--surface);
+  padding: 10px 10px 8px;
+  background: linear-gradient(180deg, #171e2d 0%, var(--surface) 100%);
   border-bottom: 1px solid var(--border);
 }
 
+.top-bar::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .top-pill {
-  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface-2) 100%);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.top-pill-gold {
+  border-color: var(--border-gold);
+  color: var(--gold-bright);
+}
+
+.pill-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .top-subbar {
@@ -62,20 +99,40 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.75rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.72rem;
   color: var(--muted);
-  padding-top: 2px;
+  padding: 4px 2px 0;
+}
+
+.subbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .reset-btn {
   background: rgba(231, 76, 60, 0.14);
-  color: #ff8a7d;
+  color: #ff9488;
   border: 1px solid rgba(231, 76, 60, 0.45);
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -83,7 +140,7 @@ html, body {
   margin: 8px 10px 0;
   padding: 7px 10px;
   border-radius: 8px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -91,7 +148,7 @@ html, body {
 
 .test-banner.ok {
   border-color: rgba(46, 204, 113, 0.45);
-  background: rgba(46, 204, 113, 0.12);
+  background: rgba(46, 204, 113, 0.11);
   color: #8ef0b6;
 }
 
@@ -103,70 +160,243 @@ html, body {
 
 .main-view {
   flex: 1;
-  padding: 10px 10px 82px;
+  padding: 10px 10px 84px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .card {
-  background: var(--surface);
+  background: linear-gradient(180deg, #151c29 0%, var(--surface) 100%);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
 }
 
+.card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .card h2 {
-  margin: 0 0 8px;
-  font-size: 0.98rem;
-  color: var(--accent);
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.02em;
 }
 
 .card p {
   margin: 0 0 8px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   line-height: 1.4;
   color: var(--text);
 }
 
 .muted {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .btn {
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 11px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
+.btn-sm {
+  width: auto;
+  padding: 6px 9px;
+  font-size: 0.74rem;
+}
+
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #111318;
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  border-color: var(--gold);
+  color: #10131a;
+}
+
+.btn-active {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  color: var(--gold-bright);
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
+/* Grille des éclats en Réquisitions */
+.shard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.shard-card {
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.shard-card.shard-C { border-top: 2px solid var(--shard-c); }
+.shard-card.shard-B { border-top: 2px solid var(--shard-b); }
+.shard-card.shard-V { border-top: 2px solid var(--shard-v); }
+.shard-card.shard-P { border-top: 2px solid var(--shard-p); }
+
+.shard-emblem {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(11, 14, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shard-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.shard-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.summon-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(217, 167, 62, 0.12);
+  border: 1px solid rgba(217, 167, 62, 0.45);
+  font-size: 0.79rem;
+  margin-bottom: 8px;
+}
+
+.faction-filter-bar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+/* Cartes / lignes de personnages et codex */
 .hero-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  margin-bottom: 6px;
-  font-size: 0.82rem;
+  margin-bottom: 7px;
+  font-size: 0.8rem;
+}
+
+.hero-row.in-squad {
+  border-color: var(--border-gold);
+  background: linear-gradient(90deg, rgba(217, 167, 62, 0.11) 0%, var(--surface-2) 65%);
+}
+
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.portrait-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #1d2638 0%, #0f141f 100%);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  position: relative;
+}
+
+.portrait-box.rarity-P { border-color: var(--shard-p); box-shadow: 0 0 10px rgba(242, 184, 48, 0.18); }
+.portrait-box.rarity-V { border-color: var(--shard-v); }
+.portrait-box.rarity-B { border-color: var(--shard-b); }
+.portrait-box.rarity-C { border-color: var(--shard-c); }
+
+.hero-meta {
+  min-width: 0;
+}
+
+.hero-name-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.badge-faction {
+  color: var(--gold-bright);
+  border-color: rgba(217, 167, 62, 0.35);
+  background: var(--gold-dim);
+}
+
+.status-chip {
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.status-owned {
+  color: #8ef0b6;
+  background: rgba(46, 204, 113, 0.12);
+  border: 1px solid rgba(46, 204, 113, 0.35);
+}
+
+.status-locked {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
 }
 
 .log-box {
@@ -174,16 +404,17 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 0.78rem;
-  max-height: 170px;
+  font-size: 0.75rem;
+  max-height: 150px;
   overflow-y: auto;
 }
 
 .log-box div {
-  padding: 2px 0;
+  padding: 3px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
+/* Barre d'onglets inférieure */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -193,12 +424,13 @@ html, body {
   max-width: 520px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: var(--surface);
+  background: linear-gradient(180deg, #141b28 0%, #0d1119 100%);
   border-top: 1px solid var(--border);
   z-index: 20;
 }
 
 .nav-btn {
+  position: relative;
   background: transparent;
   border: none;
   color: var(--muted);
@@ -206,17 +438,31 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 0.7rem;
+  gap: 3px;
+  font-size: 0.69rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .nav-btn.active {
-  color: var(--accent);
-  background: var(--accent-dim);
+  color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(217, 167, 62, 0.18) 0%, rgba(217, 167, 62, 0.04) 100%);
+}
+
+.nav-btn.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: var(--gold-bright);
 }
 
 .nav-icon {
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
 }
