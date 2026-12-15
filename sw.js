@@ -1,4 +1,4 @@
-const CACHE_NAME = "codex-40k-v0.1.5";
+const CACHE_NAME = "codex-40k-v0.1.6";
 const ASSETS = [
   "./",
   "./index.html",

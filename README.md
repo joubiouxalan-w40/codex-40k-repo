@@ -1,14 +1,14 @@
-# Codex Tactics 40K — Version 0.1.5
+# Codex Tactics 40K — Version 0.1.6
 
 Application Web Progressive (PWA) tactique inspirée de l'univers 40K, structurée autour du déploiement d'escouade, de l'arsenal, de l'instruction et des réquisitions d'éclats.
 
 ## Version courante
 
-* **Version :** `0.1.5`
-* **Stockage local :** `codex_40k_state_v015`
-* **Cache Service Worker :** `codex-40k-v0.1.5`
+* **Version :** `0.1.6`
+* **Stockage local :** `codex_40k_state_v016`
+* **Cache Service Worker :** `codex-40k-v0.1.6`
 
-## Nouveautés de la v0.1.5
+## Nouveautés de la v0.1.6
 
 * **Visuels des 4 éclats (`C`, `B`, `V`, `P`) :** illustrations dédiées (`assets/shard-C.jpg`, `assets/shard-B.jpg`, `assets/shard-V.jpg`, `assets/shard-P.jpg`) sur un autel reliquaire gothique industriel.
 * **Tirage unitaire & doublons proportionnels :** 1 tirage par clic (éclats rares sans pitié) et conversion des doublons en Adamantium proportionnellement à la rareté de l'unité tirée (`C` +20, `B` +45, `V` +90, `P` +160).
@@ -18,8 +18,8 @@ Application Web Progressive (PWA) tactique inspirée de l'univers 40K, structur�
 ## Structure du dossier
 
 * `index.html` — Point d'entrée de l'application et navigation principale.
-* `manifest.json` — Configuration PWA (`v0.1.5`).
-* `sw.js` — Gestion du cache hors ligne (`codex-40k-v0.1.5`).
+* `manifest.json` — Configuration PWA (`v0.1.6`).
+* `sw.js` — Gestion du cache hors ligne (`codex-40k-v0.1.6`).
 * `css/style.css` — Thème sombre, grille carrée 3×N, modale d'inspection et styles des barres.
 * `assets/shard-C.jpg`, `shard-B.jpg`, `shard-V.jpg`, `shard-P.jpg` — Artworks des 4 éclats.
 * `js/statsCurves.js` — Courbes d'expérience et calcul des statistiques.

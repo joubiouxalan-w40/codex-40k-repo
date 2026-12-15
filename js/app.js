@@ -1,5 +1,5 @@
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v015";
+  const STORAGE_KEY = "codex_40k_state_v016";
   const {
     FACTIONS,
     CLANS,
@@ -106,7 +106,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.5)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.6)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -374,16 +374,15 @@
     const shardCardsHtml = SHARD_POOL.map((code) => {
       const cfg = SHARD_CONFIG[code];
       const qty = state.shards[code] || 0;
+      const hasShard = qty > 0;
       return `
         <div class="shard-card shard-${code}">
           <div class="shard-artwork-box">
             <img src="${cfg.artwork}" alt="${cfg.label}" />
-            <span class="shard-artwork-badge" style="color:${cfg.color};border-color:${cfg.color};">${code}</span>
           </div>
           <div class="shard-title">${cfg.label}</div>
           <div class="shard-count">${qty} en stock</div>
-          <div class="muted">${cfg.description}</div>
-          <button type="button" class="btn ${code === "C" ? "btn-primary" : ""}" data-summon="${code}" ${qty <= 0 ? "disabled" : ""}>
+          <button type="button" class="btn ${hasShard ? "btn-ready" : "btn-empty"}" data-summon="${code}" ${hasShard ? "" : "disabled"}>
             Invoquer (1 éclat)
           </button>
         </div>
@@ -445,7 +444,7 @@
           <h2>Réquisitions d'éclats</h2>
           <span class="badge badge-faction">1 tirage / clic</span>
         </div>
-        <p class="muted">Tirage unique sans pitié. Doublons convertis en Adamantium : C (+20), B (+45), V (+90), P (+160).</p>
+        
         ${lastSummonHtml}
         <div class="shard-grid">${shardCardsHtml}</div>
       </div>

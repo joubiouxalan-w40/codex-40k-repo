@@ -1,7 +1,7 @@
 {
   "name": "Codex Tactics 40K",
   "short_name": "Codex 40K",
-  "description": "PWA tactique 4v4 inspirée de l'univers 40K (v0.1.5)",
+  "description": "PWA tactique 4v4 inspirée de l'univers 40K (v0.1.6)",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

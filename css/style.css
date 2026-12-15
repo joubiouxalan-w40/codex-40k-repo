@@ -279,18 +279,7 @@ html, body {
   display: block;
 }
 
-.shard-artwork-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  background: rgba(11, 14, 20, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: var(--text);
-}
+
 
 .shard-title {
   font-size: 0.84rem;
@@ -666,4 +655,16 @@ html, body {
   align-items: center;
   justify-content: center;
   line-height: 1;
+}
+
+.btn-ready {
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  border-color: var(--gold);
+  color: #10131a;
+}
+
+.btn-empty {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--muted);
 }
