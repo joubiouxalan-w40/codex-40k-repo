@@ -33,28 +33,28 @@
   const SHARD_CONFIG = {
     C: {
       code: "C",
-      label: "Éclat C",
+      label: "Éclat Cendre",
       color: "#8fa1b8",
       artwork: "./assets/shard-C.jpg",
       description: "Recrues C (parfois B) sans pitié"
     },
     B: {
       code: "B",
-      label: "Éclat B",
+      label: "Éclat Blindé",
       color: "#4ea8de",
       artwork: "./assets/shard-B.jpg",
       description: "Unités B (parfois V) sans pitié"
     },
     V: {
       code: "V",
-      label: "Éclat V",
+      label: "Éclat Vétéran",
       color: "#b36bff",
       artwork: "./assets/shard-V.jpg",
       description: "Vétérans V (parfois P) sans pitié"
     },
     P: {
       code: "P",
-      label: "Éclat P",
+      label: "Éclat Primordial",
       color: "#f2b830",
       artwork: "./assets/shard-P.jpg",
       description: "Primordiaux P (parfois V) sans pitié"
@@ -64,6 +64,7 @@
   const HEROES = [
     {
       id: "conscrit_gi",
+      portrait: "assets/imperium/conscrit_gi.png",
       name: "Conscrit Cadien",
       sigil: "GI",
       faction: "GI",
@@ -75,6 +76,7 @@
     },
     {
       id: "kasrkin_gi",
+      portrait: "assets/imperium/kasrkin_gi.png",
       name: "Kasrkin d'Élite",
       sigil: "KS",
       faction: "GI",
@@ -86,6 +88,7 @@
     },
     {
       id: "commissaire_gi",
+      portrait: "assets/imperium/commissaire_gi.png",
       name: "Lord Commissaire",
       sigil: "LC",
       faction: "GI",
@@ -97,6 +100,7 @@
     },
     {
       id: "intercessor_sm",
+      portrait: "assets/imperium/intercessor_sm.png",
       name: "Intercessor Tactique",
       sigil: "IT",
       faction: "SM",
@@ -108,6 +112,7 @@
     },
     {
       id: "chapelain_sm",
+      portrait: "assets/imperium/chapelain_sm.png",
       name: "Chapelain Interragis",
       sigil: "CH",
       faction: "SM",
@@ -119,6 +124,7 @@
     },
     {
       id: "capitaine_sm",
+      portrait: "assets/imperium/capitaine_sm.png",
       name: "Capitaine Primaris",
       sigil: "CP",
       faction: "SM",

@@ -1,5 +1,5 @@
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v016";
+  const STORAGE_KEY = "codex_40k_state_v0110";
   const {
     FACTIONS,
     CLANS,
@@ -29,6 +29,8 @@
   let factionFilter = "ALL";
   let clanFilter = "ALL";
   let inspectedHeroId = null;
+    summonPopup = null;
+  let summonPopup = null;
   let state = loadState();
   let testResult = { passed: 0, total: 0, ok: false, error: "" };
 
@@ -92,7 +94,7 @@
       <div class="top-subbar">
         <div class="subbar-group">
           <span class="mini-tag">Livres +1(${state.books[1] || 0}) +2(${state.books[2] || 0}) +3(${state.books[3] || 0})</span>
-          <span class="mini-tag">Éclats C(${state.shards.C || 0}) B(${state.shards.B || 0}) V(${state.shards.V || 0}) P(${state.shards.P || 0})</span>
+          <span class="mini-tag">Cendre(${state.shards.C || 0}) Blindé(${state.shards.B || 0}) Vétéran(${state.shards.V || 0}) Primordial(${state.shards.P || 0})</span>
         </div>
         <button type="button" id="btn-reset" class="reset-btn">Reset</button>
       </div>
@@ -106,7 +108,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.6)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.10)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -131,7 +133,7 @@
       return `
         <div class="hero-row in-squad">
           <div class="hero-left">
-            <div class="portrait-box rarity-${rarity}">${def ? def.sigil : "UN"}</div>
+            <div class="portrait-box rarity-${rarity}">${renderHeroArt(def, "UN")}</div>
             <div class="hero-meta">
               <div class="hero-name-line">
                 <strong>${def ? def.name : heroId}</strong>
@@ -157,7 +159,7 @@
       return `
         <div class="hero-row ${inSquad ? "in-squad" : ""}">
           <div class="hero-left">
-            <div class="portrait-box rarity-${def.rarity}">${def.sigil}</div>
+            <div class="portrait-box rarity-${def.rarity}">${renderHeroArt(def, "UN")}</div>
             <div class="hero-meta">
               <div class="hero-name-line">
                 <strong>${def.name}</strong>
@@ -241,7 +243,7 @@
       return `
         <div class="hero-row">
           <div class="hero-left">
-            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${def ? def.sigil : "EQ"}</div>
+            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "EQ")}</div>
             <div class="hero-meta">
               <strong>${def ? def.name : heroId}</strong>
               <div class="muted">Équipement : ${inst.gearPieces}/4${bonusTxt}</div>
@@ -280,7 +282,7 @@
       return `
         <div class="hero-row">
           <div class="hero-left">
-            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${def ? def.sigil : "IN"}</div>
+            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "IN")}</div>
             <div class="hero-meta">
               <strong>${def ? def.name : heroId}</strong>
               <div class="muted">Palier actuel : ${tierLabel}</div>
@@ -311,6 +313,45 @@
     });
   }
 
+  function renderSummonResultModal() {
+    if (!summonPopup) return "";
+
+    if (summonPopup.isNew && summonPopup.hero) {
+      const h = summonPopup.hero;
+      return `
+        <div class="modal-backdrop summon-card-overlay" id="summon-result-backdrop" role="dialog" aria-modal="true" aria-label="Nouveau personnage : ${h.name}">
+          <div class="summon-card-box rarity-${h.rarity}" id="summon-card-dismiss">
+            <span class="badge badge-faction">Nouvelle recrue</span>
+            <div class="summon-card-portrait rarity-${h.rarity}">${renderHeroArt(h, "UN")}</div>
+            <h3 class="summon-card-title">${h.name}</h3>
+            <div class="modal-tags">
+              <span class="badge">${h.rarity}</span>
+              <span class="badge badge-faction">${FACTIONS[h.faction] || h.faction}</span>
+              <span class="badge">${CLANS[h.clan] || h.clan}</span>
+              <span class="badge">${h.race}</span>
+            </div>
+            <div class="muted">${h.skill ? h.skill.name : ""}</div>
+            <span class="muted">Cliquez sur la carte pour fermer</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const gain = summonPopup.adamantiumGain || 0;
+    const heroName = summonPopup.hero ? summonPopup.hero.name : "Unité";
+    const heroRarity = summonPopup.hero ? summonPopup.hero.rarity : "";
+    return `
+      <div class="modal-backdrop" id="summon-result-backdrop" role="dialog" aria-modal="true" aria-label="Doublon obtenu">
+        <div class="summon-dup-box">
+          <h3>Doublon obtenu</h3>
+          <div class="muted">${heroName}${heroRarity ? ` [${heroRarity}]` : ""}</div>
+          <div class="summon-dup-amount">+${gain} Adamantium</div>
+          <button type="button" id="btn-close-dup-modal" class="btn btn-primary">OK</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderHeroDetailModal() {
     if (!inspectedHeroId) return "";
     const def = findHeroDef(inspectedHeroId);
@@ -327,7 +368,7 @@
         <div class="modal-card rarity-border-${def.rarity}">
           <div class="modal-top">
             <div class="modal-portrait rarity-${def.rarity} ${owned ? "is-recruited" : "is-unrecruited"}">
-              <span class="modal-sigil">${def.sigil}</span>
+              <span class="modal-sigil">${renderHeroArt(def, "UN")}</span>
             </div>
             <div class="modal-title-block">
               <div class="hero-name-line">
@@ -429,7 +470,7 @@
           data-inspect-hero="${h.id}"
           aria-label="${h.name} — ${owned ? "Recruté" : "Non recruté"}"
         >
-          <div class="hero-square-art">${h.sigil}</div>
+          <div class="hero-square-art">${renderHeroArt(h, "UN")}</div>
           <div class="hero-square-footer">
             <span class="hero-square-name">${h.name}</span>
             <span class="hero-square-sub">${h.faction} · ${h.rarity}</span>
@@ -465,17 +506,53 @@
         </div>
       </div>
       ${renderHeroDetailModal()}
+      ${renderSummonResultModal()}
     `;
 
     container.querySelectorAll("[data-summon]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const code = btn.getAttribute("data-summon");
+        const prevAdam = state.adamantium || 0;
         const out = summonHero(state, code);
         state = out.state;
+        if (out.ok) {
+          const gained = Math.max(0, (state.adamantium || 0) - prevAdam);
+          summonPopup = {
+            isNew: Boolean(out.isNew),
+            hero: out.hero || null,
+            adamantiumGain: gained
+          };
+        }
         saveState();
         render();
       });
     });
+
+    const summonCardDismiss = document.getElementById("summon-card-dismiss");
+    if (summonCardDismiss) {
+      summonCardDismiss.addEventListener("click", () => {
+        summonPopup = null;
+        render();
+      });
+    }
+
+    const summonBackdrop = document.getElementById("summon-result-backdrop");
+    if (summonBackdrop) {
+      summonBackdrop.addEventListener("click", (e) => {
+        if (e.target === summonBackdrop) {
+          summonPopup = null;
+          render();
+        }
+      });
+    }
+
+    const closeDupBtn = document.getElementById("btn-close-dup-modal");
+    if (closeDupBtn) {
+      closeDupBtn.addEventListener("click", () => {
+        summonPopup = null;
+        render();
+      });
+    }
 
     container.querySelectorAll("[data-filter-faction]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -516,6 +593,13 @@
         }
       });
     }
+  }
+
+  function renderHeroArt(heroDef, fallbackSigil) {
+    if (heroDef && heroDef.portrait) {
+      return `<img class="hero-portrait-img" src="${heroDef.portrait}" alt="${heroDef.name || ""}" loading="lazy">`;
+    }
+    return heroDef ? heroDef.sigil : (fallbackSigil || "UN");
   }
 
   function render() {
