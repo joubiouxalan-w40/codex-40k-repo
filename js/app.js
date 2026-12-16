@@ -29,7 +29,6 @@
   let factionFilter = "ALL";
   let clanFilter = "ALL";
   let inspectedHeroId = null;
-    summonPopup = null;
   let summonPopup = null;
   let state = loadState();
   let testResult = { passed: 0, total: 0, ok: false, error: "" };
