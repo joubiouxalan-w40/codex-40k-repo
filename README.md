@@ -1,14 +1,14 @@
-# Codex Tactics 40K — Version 0.2.2
+# Codex Tactics 40K — Version 0.2.3
 
 Application Web Progressive (PWA) tactique inspirée de l'univers 40K, structurée autour du déploiement d'escouade, de l'arsenal, de l'instruction et des réquisitions d'éclats.
 
 ## Version courante
 
-* **Version :** `0.2.2`
-* **Stockage local :** `codex_40k_state_v022`
-* **Cache Service Worker :** `codex-40k-v0.2.2`
+* **Version :** `0.2.3`
+* **Stockage local :** `codex_40k_state_v023`
+* **Cache Service Worker :** `codex-40k-v0.2.3`
 
-## Nouveautés de la v0.2.2
+## Nouveautés de la v0.2.3
 
 * **Visuels des 4 éclats (`C`, `B`, `V`, `P`) :** illustrations dédiées (`assets/shard-C.jpg`, `assets/shard-B.jpg`, `assets/shard-V.jpg`, `assets/shard-P.jpg`) sur un autel reliquaire gothique industriel.
 * **Tirage unitaire & doublons proportionnels :** 1 tirage par clic (éclats rares sans pitié) et conversion des doublons en Adamantium proportionnellement à la rareté de l'unité tirée (`C` +20, `B` +45, `V` +90, `P` +160).
@@ -18,8 +18,8 @@ Application Web Progressive (PWA) tactique inspirée de l'univers 40K, structur�
 ## Structure du dossier
 
 * `index.html` — Point d'entrée de l'application et navigation principale.
-* `manifest.json` — Configuration PWA (`v0.2.2`).
-* `sw.js` — Gestion du cache hors ligne (`codex-40k-v0.2.2`).
+* `manifest.json` — Configuration PWA (`v0.2.3`).
+* `sw.js` — Gestion du cache hors ligne (`codex-40k-v0.2.3`).
 * `css/style.css` — Thème sombre, grille carrée 3×N, modale d'inspection et styles des barres.
 * `assets/shard-C.jpg`, `shard-B.jpg`, `shard-V.jpg`, `shard-P.jpg` — Artworks des 4 éclats.
 * `js/statsCurves.js` — Courbes d'expérience et calcul des statistiques.
@@ -29,7 +29,7 @@ Application Web Progressive (PWA) tactique inspirée de l'univers 40K, structur�
 * `js/app.js` — Rendu des vues et gestion des interactions.
 * `README.md` — Documentation de version.
 
-* `PROMPT_CAHIER_DES_CHARGES.md` — Prompt consolidé pour générer le cahier des charges technique et fonctionnel et régénérer une application identique à la v0.2.2.
+* `PROMPT_CAHIER_DES_CHARGES.md` — Prompt consolidé pour générer le cahier des charges technique et fonctionnel et régénérer une application identique à la v0.2.3.
 
 ## Portraits de l'Imperium (`assets/imperium/`)
 

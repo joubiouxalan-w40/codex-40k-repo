@@ -776,3 +776,291 @@ html, body {
   object-fit: cover;
   display: block;
 }
+
+/* Arsenal style Raid: Shadow Legends (v0.2.3) */
+.rsl-roster-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+
+.rsl-roster-item {
+  flex: 0 0 74px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 5px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.rsl-roster-item.is-selected {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(242, 196, 90, 0.28);
+  background: linear-gradient(180deg, rgba(217, 167, 62, 0.2) 0%, var(--surface-2) 100%);
+}
+
+.rsl-roster-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rsl-roster-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  font-size: 0.62rem;
+}
+
+.rsl-roster-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.rsl-roster-sub {
+  color: var(--muted);
+  font-size: 0.58rem;
+}
+
+.rsl-champion-stage {
+  background: radial-gradient(circle at 50% 45%, rgba(217, 167, 62, 0.14) 0%, rgba(11, 14, 20, 0.92) 72%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.rsl-set-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.rsl-set-pill.is-active {
+  color: #10131a;
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  border-color: var(--gold-bright);
+}
+
+.rsl-wheel {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 78px 1fr 78px;
+  grid-template-rows: repeat(3, 66px);
+  gap: 6px;
+  align-items: center;
+}
+
+.rsl-center-portrait {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  position: relative;
+  height: 100%;
+  min-height: 204px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--border-gold);
+  box-shadow: 0 0 22px rgba(0, 0, 0, 0.65);
+}
+
+.rsl-center-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(9, 12, 18, 0.92) 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.rsl-center-overlay span {
+  font-size: 0.62rem;
+  color: var(--gold-bright);
+}
+
+.rsl-slot {
+  height: 100%;
+  border-radius: 9px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.rsl-slot.is-equipped {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(217, 167, 62, 0.22) 0%, var(--surface-3) 100%);
+}
+
+.rsl-slot.is-empty {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.rsl-slot-title {
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.rsl-slot-stat {
+  font-size: 0.6rem;
+  color: var(--gold-bright);
+}
+
+.rsl-slot-lvl {
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+.slot-top-l { grid-column: 1; grid-row: 1; }
+.slot-mid-l { grid-column: 1; grid-row: 2; }
+.slot-bot-l { grid-column: 1; grid-row: 3; }
+.slot-top-r { grid-column: 3; grid-row: 1; }
+.slot-mid-r { grid-column: 3; grid-row: 2; }
+.slot-bot-r { grid-column: 3; grid-row: 3; }
+
+.rsl-xp-wrap {
+  width: 100%;
+}
+
+.rsl-xp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  margin-bottom: 3px;
+}
+
+.rsl-xp-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.rsl-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--gold-bright) 100%);
+}
+
+.rsl-stats-panel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.rsl-stat-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.84rem;
+}
+
+.rsl-delta {
+  font-size: 0.62rem;
+  color: #8ef0b6;
+  font-weight: 700;
+}
+
+.rsl-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.rsl-actions-grid .btn-sm {
+  width: 100%;
+}
+
+.rsl-skill-footer {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+button.rsl-slot {
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.rsl-slot-main-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border-gold);
+  border-radius: 9px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+}
+
+.rsl-substats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+
+.rsl-substat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.rsl-substat-row:last-child {
+  border-bottom: none;
+}
+
+.rsl-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
