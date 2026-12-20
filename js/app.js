@@ -1,3 +1,5 @@
+const APP_VERSION = "v0.2.2";
+const CACHE_VERSION = "codex-40k-v0.2.2";
 (function (root) {
   const STORAGE_KEY = "codex_40k_state_v0110";
   const {
@@ -107,7 +109,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.1.10)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.2)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
