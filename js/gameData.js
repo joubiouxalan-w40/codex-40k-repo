@@ -64,7 +64,7 @@
   const HEROES = [
     {
       id: "conscrit_gi",
-      portrait: "assets/imperium/conscrit_gi.png",
+      portrait: "./assets/imperium/conscrit_gi.png",
       name: "Conscrit Cadien",
       sigil: "GI",
       faction: "GI",
@@ -76,7 +76,7 @@
     },
     {
       id: "kasrkin_gi",
-      portrait: "assets/imperium/kasrkin_gi.png",
+      portrait: "./assets/imperium/kasrkin_gi.png",
       name: "Kasrkin d'Élite",
       sigil: "KS",
       faction: "GI",
@@ -88,7 +88,7 @@
     },
     {
       id: "commissaire_gi",
-      portrait: "assets/imperium/commissaire_gi.png",
+      portrait: "./assets/imperium/commissaire_gi.png",
       name: "Lord Commissaire",
       sigil: "LC",
       faction: "GI",
@@ -100,7 +100,7 @@
     },
     {
       id: "intercessor_sm",
-      portrait: "assets/imperium/intercessor_sm.png",
+      portrait: "./assets/imperium/intercessor_sm.png",
       name: "Intercessor Tactique",
       sigil: "IT",
       faction: "SM",
@@ -112,7 +112,7 @@
     },
     {
       id: "chapelain_sm",
-      portrait: "assets/imperium/chapelain_sm.png",
+      portrait: "./assets/imperium/chapelain_sm.png",
       name: "Chapelain Interragis",
       sigil: "CH",
       faction: "SM",
@@ -124,7 +124,7 @@
     },
     {
       id: "capitaine_sm",
-      portrait: "assets/imperium/capitaine_sm.png",
+      portrait: "./assets/imperium/capitaine_sm.png",
       name: "Capitaine Primaris",
       sigil: "CP",
       faction: "SM",
@@ -136,7 +136,7 @@
     },
     {
       id: "boy_ork",
-      portrait: "assets/imperium/boy_ork.png",
+      portrait: "./assets/imperium/boy_ork.png",
       name: "Boy d'Assaut",
       sigil: "BA",
       faction: "OR",
@@ -148,7 +148,7 @@
     },
     {
       id: "nob_ork",
-      portrait: "assets/imperium/nob_ork.png",
+      portrait: "./assets/imperium/nob_ork.png",
       name: "Nob Kikoup",
       sigil: "NK",
       faction: "OR",
@@ -160,7 +160,7 @@
     },
     {
       id: "bigboss_ork",
-      portrait: "assets/imperium/bigboss_ork.png",
+      portrait: "./assets/imperium/bigboss_ork.png",
       name: "Big Boss Méga-Armure",
       sigil: "BB",
       faction: "OR",
@@ -172,7 +172,7 @@
     },
     {
       id: "cultiste_ch",
-      portrait: "assets/imperium/cultiste_ch.png",
+      portrait: "./assets/imperium/cultiste_ch.png",
       name: "Cultiste Pesteux",
       sigil: "CP",
       faction: "CH",
@@ -184,7 +184,7 @@
     },
     {
       id: "marine_ch",
-      portrait: "assets/imperium/marine_ch.png",
+      portrait: "./assets/imperium/marine_ch.png",
       name: "Élu du Chaos",
       sigil: "EC",
       faction: "CH",
@@ -196,7 +196,7 @@
     },
     {
       id: "sorcier_ch",
-      portrait: "assets/imperium/sorcier_ch.png",
+      portrait: "./assets/imperium/sorcier_ch.png",
       name: "Sorcier Exalté",
       sigil: "SE",
       faction: "CH",

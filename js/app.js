@@ -244,28 +244,42 @@
     const rows = ownedIds.map((heroId) => {
       const def = findHeroDef(heroId);
       const inst = state.ownedHeroes[heroId];
-      const stats = getHeroEffectiveStats(heroId, inst);
+      const baseStats = getHeroEffectiveStats(heroId, Object.assign({}, inst, { gearPieces: 0 }));
+      const curStats = getHeroEffectiveStats(heroId, inst);
       const pieces = inst.gearPieces || 0;
-      const bonusTxt = pieces >= 4 ? "Set 4/4 actif (+15%)" : `${4 - pieces} pièce(s) pour set`;
-      const pips = [0, 1, 2, 3].map((i) => `<span class="badge ${i < pieces ? "badge-faction" : ""}">${i < pieces ? "■" : "□"}</span>`).join("");
+      const isComplete = pieces >= 4;
+      const setLabel = isComplete ? "Set 4/4 actif (+15%)" : `${4 - pieces} pièce(s) restante(s)`;
+
+      const slotsHtml = [
+        { idx: 1, name: "Arme" },
+        { idx: 2, name: "Torse" },
+        { idx: 3, name: "Casque" },
+        { idx: 4, name: "Sceau" }
+      ].map((slot) => {
+        const equipped = pieces >= slot.idx;
+        return `<span class="badge ${equipped ? "badge-faction" : ""}">${equipped ? "■" : "□"} ${slot.name}</span>`;
+      }).join("");
 
       return `
-        <div class="hero-row ${pieces >= 4 ? "in-squad" : ""}">
+        <div class="hero-row ${isComplete ? "in-squad" : ""}">
           <div class="hero-left">
             <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "EQ")}</div>
             <div class="hero-meta">
               <div class="hero-name-line">
                 <strong>${def ? def.name : heroId}</strong>
+                <span class="badge badge-faction">${def ? def.faction : "?"}</span>
                 <span class="badge">${def ? def.rarity : "C"}</span>
               </div>
-              <div class="muted">${pieces}/4 · ${bonusTxt}</div>
-              <div class="hero-name-line">${pips}<span class="muted">PV ${stats.hp} · ATQ ${stats.atk} · DEF ${stats.def}</span></div>
+              <div class="muted">${pieces}/4 · ${setLabel}</div>
+              <div class="hero-name-line">${slotsHtml}</div>
+              <div class="muted">PV ${baseStats.hp}→<strong>${curStats.hp}</strong> · ATQ ${baseStats.atk}→<strong>${curStats.atk}</strong> · DEF ${baseStats.def}→<strong>${curStats.def}</strong></div>
             </div>
           </div>
           <div class="row-actions">
-            <button type="button" class="btn btn-sm ${pieces < 4 && state.adamantium >= 30 ? "btn-primary" : ""}" data-gear="${heroId}" ${state.adamantium < 30 || pieces >= 4 ? "disabled" : ""}>
-              ${pieces >= 4 ? "Complet" : "+1 (30)"}
+            <button type="button" class="btn btn-sm ${!isComplete && state.adamantium >= 30 ? "btn-primary" : ""}" data-gear="${heroId}" ${state.adamantium < 30 || isComplete ? "disabled" : ""}>
+              ${isComplete ? "Set complet" : "+1 Pièce (30)"}
             </button>
+            ${pieces > 0 ? `<button type="button" class="btn btn-sm" data-salvage="${heroId}">Démonter (+15)</button>` : ""}
           </div>
         </div>
       `;
@@ -275,21 +289,71 @@
       <div class="card">
         <div class="card-header-row">
           <h2>Arsenal &amp; Équipements</h2>
-          <span class="badge badge-faction">${fullSets} set(s) complet(s)</span>
+          <span class="badge badge-faction">${fullSets} set(s) 4/4</span>
         </div>
-        <p class="muted">Réserves : <strong>${state.adamantium} Adam.</strong> · Pièces installées : <strong>${totalPieces}</strong> · Set 4/4 = +15% stats.</p>
-        ${rows}
+        <p class="muted">Adamantium : <strong>${state.adamantium}</strong> · Pièces montées : <strong>${totalPieces}</strong> · Bonus set 4/4 : <strong>+15% stats</strong>.</p>
+        <div class="faction-filter-bar">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-forge-adam">+60 Adamantium (Test Forge)</button>
+          <button type="button" class="btn btn-sm" id="btn-equip-all">Compléter 1 Set (si possible)</button>
+        </div>
+        ${rows || '<p class="muted">Aucune unité recrutée.</p>'}
       </div>
     `;
 
     container.querySelectorAll("[data-gear]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const out = upgradeGearPiece(state, btn.getAttribute("data-gear"), 30);
-        state = out.state;
+        if (out.ok) {
+          state = out.state;
+          state.lastLog = [`[Arsenal] ${btn.getAttribute("data-gear")} : +1 pièce équipée.`].concat((state.lastLog || []).slice(0, 9));
+          saveState();
+          render();
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-salvage]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const hid = btn.getAttribute("data-salvage");
+        const inst = state.ownedHeroes[hid];
+        if (!inst || (inst.gearPieces || 0) <= 0) return;
+        inst.gearPieces -= 1;
+        state.adamantium = (state.adamantium || 0) + 15;
+        state.lastLog = [`[Arsenal] Pièce démontée sur ${hid} (+15 Adamantium).`].concat((state.lastLog || []).slice(0, 9));
         saveState();
         render();
       });
     });
+
+    const forgeBtn = document.getElementById("btn-forge-adam");
+    if (forgeBtn) {
+      forgeBtn.addEventListener("click", () => {
+        state.adamantium = (state.adamantium || 0) + 60;
+        state.lastLog = ["[Forge] +60 Adamantium alloués à l'Arsenal."].concat((state.lastLog || []).slice(0, 9));
+        saveState();
+        render();
+      });
+    }
+
+    const equipAllBtn = document.getElementById("btn-equip-all");
+    if (equipAllBtn) {
+      equipAllBtn.addEventListener("click", () => {
+        const targetId = ownedIds.find((id) => (state.ownedHeroes[id].gearPieces || 0) < 4);
+        if (!targetId) return;
+        let upgraded = 0;
+        while ((state.ownedHeroes[targetId].gearPieces || 0) < 4 && (state.adamantium || 0) >= 30) {
+          const out = upgradeGearPiece(state, targetId, 30);
+          if (!out.ok) break;
+          state = out.state;
+          upgraded++;
+        }
+        if (upgraded > 0) {
+          state.lastLog = [`[Arsenal] +${upgraded} pièce(s) installée(s) sur ${targetId}.`].concat((state.lastLog || []).slice(0, 9));
+          saveState();
+          render();
+        }
+      });
+    }
   }
 
   function renderInstructionTab(container) {
@@ -615,7 +679,7 @@
 
   function renderHeroArt(heroDef, fallbackSigil) {
     if (heroDef && heroDef.portrait) {
-      return `<img class="hero-portrait-img" src="${heroDef.portrait}" alt="${heroDef.name || ""}" loading="lazy">`;
+      return `<img class="hero-portrait-img" src="${heroDef.portrait.startsWith('./') || heroDef.portrait.startsWith('assets/') ? (heroDef.portrait.startsWith('./') ? heroDef.portrait : './' + heroDef.portrait) : heroDef.portrait}" alt="${heroDef.name || ""}" loading="lazy">`;
     }
     return heroDef ? heroDef.sigil : (fallbackSigil || "UN");
   }
