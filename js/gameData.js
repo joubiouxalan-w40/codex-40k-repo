@@ -136,6 +136,7 @@
     },
     {
       id: "boy_ork",
+      portrait: "assets/imperium/boy_ork.png",
       name: "Boy d'Assaut",
       sigil: "BA",
       faction: "OR",
@@ -147,6 +148,7 @@
     },
     {
       id: "nob_ork",
+      portrait: "assets/imperium/nob_ork.png",
       name: "Nob Kikoup",
       sigil: "NK",
       faction: "OR",
@@ -158,6 +160,7 @@
     },
     {
       id: "bigboss_ork",
+      portrait: "assets/imperium/bigboss_ork.png",
       name: "Big Boss Méga-Armure",
       sigil: "BB",
       faction: "OR",
@@ -169,6 +172,7 @@
     },
     {
       id: "cultiste_ch",
+      portrait: "assets/imperium/cultiste_ch.png",
       name: "Cultiste Pesteux",
       sigil: "CP",
       faction: "CH",
@@ -180,6 +184,7 @@
     },
     {
       id: "marine_ch",
+      portrait: "assets/imperium/marine_ch.png",
       name: "Élu du Chaos",
       sigil: "EC",
       faction: "CH",
@@ -191,6 +196,7 @@
     },
     {
       id: "sorcier_ch",
+      portrait: "assets/imperium/sorcier_ch.png",
       name: "Sorcier Exalté",
       sigil: "SE",
       faction: "CH",

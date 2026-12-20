@@ -1,7 +1,7 @@
-const APP_VERSION = "v0.2.2";
-const CACHE_VERSION = "codex-40k-v0.2.2";
 (function (root) {
-  const STORAGE_KEY = "codex_40k_state_v0110";
+  const APP_VERSION = "v0.2.2";
+  const CACHE_VERSION = "codex-40k-v0.2.2";
+  const STORAGE_KEY = "codex_40k_state_v022";
   const {
     FACTIONS,
     CLANS,
@@ -237,30 +237,47 @@ const CACHE_VERSION = "codex-40k-v0.2.2";
   }
 
   function renderArsenalTab(container) {
-    const rows = Object.keys(state.ownedHeroes).map((heroId) => {
+    const ownedIds = Object.keys(state.ownedHeroes || {});
+    const totalPieces = ownedIds.reduce((sum, id) => sum + (state.ownedHeroes[id].gearPieces || 0), 0);
+    const fullSets = ownedIds.filter((id) => (state.ownedHeroes[id].gearPieces || 0) >= 4).length;
+
+    const rows = ownedIds.map((heroId) => {
       const def = findHeroDef(heroId);
       const inst = state.ownedHeroes[heroId];
-      const bonusTxt = inst.gearPieces >= 4 ? " (+15% set actif)" : "";
+      const stats = getHeroEffectiveStats(heroId, inst);
+      const pieces = inst.gearPieces || 0;
+      const bonusTxt = pieces >= 4 ? "Set 4/4 actif (+15%)" : `${4 - pieces} pièce(s) pour set`;
+      const pips = [0, 1, 2, 3].map((i) => `<span class="badge ${i < pieces ? "badge-faction" : ""}">${i < pieces ? "■" : "□"}</span>`).join("");
+
       return `
-        <div class="hero-row">
+        <div class="hero-row ${pieces >= 4 ? "in-squad" : ""}">
           <div class="hero-left">
             <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "EQ")}</div>
             <div class="hero-meta">
-              <strong>${def ? def.name : heroId}</strong>
-              <div class="muted">Équipement : ${inst.gearPieces}/4${bonusTxt}</div>
+              <div class="hero-name-line">
+                <strong>${def ? def.name : heroId}</strong>
+                <span class="badge">${def ? def.rarity : "C"}</span>
+              </div>
+              <div class="muted">${pieces}/4 · ${bonusTxt}</div>
+              <div class="hero-name-line">${pips}<span class="muted">PV ${stats.hp} · ATQ ${stats.atk} · DEF ${stats.def}</span></div>
             </div>
           </div>
-          <button type="button" class="btn btn-sm" data-gear="${heroId}" ${state.adamantium < 30 || inst.gearPieces >= 4 ? "disabled" : ""}>
-            +1 Pièce (30)
-          </button>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sm ${pieces < 4 && state.adamantium >= 30 ? "btn-primary" : ""}" data-gear="${heroId}" ${state.adamantium < 30 || pieces >= 4 ? "disabled" : ""}>
+              ${pieces >= 4 ? "Complet" : "+1 (30)"}
+            </button>
+          </div>
         </div>
       `;
     }).join("");
 
     container.innerHTML = `
       <div class="card">
-        <h2>Arsenal &amp; Équipements</h2>
-        <p class="muted">Un set complet de 4 pièces octroie +15% aux statistiques de base.</p>
+        <div class="card-header-row">
+          <h2>Arsenal &amp; Équipements</h2>
+          <span class="badge badge-faction">${fullSets} set(s) complet(s)</span>
+        </div>
+        <p class="muted">Réserves : <strong>${state.adamantium} Adam.</strong> · Pièces installées : <strong>${totalPieces}</strong> · Set 4/4 = +15% stats.</p>
         ${rows}
       </div>
     `;
