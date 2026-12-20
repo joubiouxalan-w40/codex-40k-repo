@@ -9,6 +9,10 @@
   } = root.GameData;
   const { xpForNextLevel, computeHeroStats } = root.StatsCurves;
 
+  function cloneState(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
   function pushLog(state, message) {
     state.lastLog = [message].concat(state.lastLog || []).slice(0, 15);
   }
@@ -285,16 +289,16 @@
   function ensureGearInventory(state) {
     if (!state.gearInventory || !Array.isArray(state.gearInventory) || state.gearInventory.length === 0) {
       state.gearInventory = [
-        { id: "g-a1-1", name: "Bolter Sanctifié", slot: "arme1", rarity: "B", level: 4, mainStat: "ATQ", mainVal: 42, subStat: "Taux Crit. +3.5%" },
-        { id: "g-a1-2", name: "Carabine Plasma", slot: "arme1", rarity: "V", level: 8, mainStat: "ATQ", mainVal: 68, subStat: "Dégâts Crit. +7.0%" },
-        { id: "g-a2-1", name: "Épée Tronçonneuse", slot: "arme2", rarity: "C", level: 4, mainStat: "CRIT", mainVal: 6, subStat: "ATQ +18" },
-        { id: "g-a2-2", name: "Gantelet Énergétique", slot: "arme2", rarity: "P", level: 12, mainStat: "CRIT", mainVal: 14, subStat: "Dégâts Crit. +12%" },
-        { id: "g-ar-1", name: "Armure Céramite", slot: "armure", rarity: "B", level: 4, mainStat: "PV/DEF", mainVal: 140, subStat: "DEF +16" },
-        { id: "g-ar-2", name: "Cuirasse d'Égide", slot: "armure", rarity: "V", level: 8, mainStat: "PV/DEF", mainVal: 235, subStat: "PV +180" },
-        { id: "g-r1-1", name: "Sceau de Pureté", slot: "relique1", rarity: "C", level: 4, mainStat: "VIT", mainVal: 4, subStat: "Résistance +4%" },
-        { id: "g-r1-2", name: "Boussole du Warp", slot: "relique1", rarity: "V", level: 8, mainStat: "VIT", mainVal: 9, subStat: "Précision +6%" },
-        { id: "g-r2-1", name: "Codex Relique", slot: "relique2", rarity: "B", level: 4, mainStat: "SET", mainVal: 5, subStat: "DEF % +4.5%" },
-        { id: "g-r2-2", name: "Cœur d'Adamantium", slot: "relique2", rarity: "P", level: 12, mainStat: "SET", mainVal: 12, subStat: "ATQ % +9.5%" }
+        { id: "g-a1-1", name: "Bolter Sanctifié", slot: "arme1", rarity: "B", level: 1, mainStat: "ATQ", mainVal: 42, subStat: "Taux Crit. +3.5%" },
+        { id: "g-a1-2", name: "Carabine Plasma", slot: "arme1", rarity: "V", level: 1, mainStat: "ATQ", mainVal: 68, subStat: "Dégâts Crit. +7.0%" },
+        { id: "g-a2-1", name: "Épée Tronçonneuse", slot: "arme2", rarity: "C", level: 1, mainStat: "CRIT", mainVal: 6, subStat: "ATQ +18" },
+        { id: "g-a2-2", name: "Gantelet Énergétique", slot: "arme2", rarity: "P", level: 1, mainStat: "CRIT", mainVal: 14, subStat: "Dégâts Crit. +12%" },
+        { id: "g-ar-1", name: "Armure Céramite", slot: "armure", rarity: "B", level: 1, mainStat: "PV/DEF", mainVal: 140, subStat: "DEF +16" },
+        { id: "g-ar-2", name: "Cuirasse d'Égide", slot: "armure", rarity: "V", level: 1, mainStat: "PV/DEF", mainVal: 235, subStat: "PV +180" },
+        { id: "g-r1-1", name: "Sceau de Pureté", slot: "relique1", rarity: "C", level: 1, mainStat: "VIT", mainVal: 4, subStat: "Résistance +4%" },
+        { id: "g-r1-2", name: "Boussole du Warp", slot: "relique1", rarity: "V", level: 1, mainStat: "VIT", mainVal: 9, subStat: "Précision +6%" },
+        { id: "g-r2-1", name: "Codex Relique", slot: "relique2", rarity: "B", level: 1, mainStat: "SET", mainVal: 5, subStat: "DEF % +4.5%" },
+        { id: "g-r2-2", name: "Cœur d'Adamantium", slot: "relique2", rarity: "P", level: 1, mainStat: "SET", mainVal: 12, subStat: "ATQ % +9.5%" }
       ];
     }
     return state.gearInventory;
@@ -365,12 +369,38 @@
     if ((item.level || 1) >= 16) return { ok: false, state: next, reason: "Niveau max 16 atteint" };
 
     next.adamantium -= cost;
-    item.level = (item.level || 1) + 4;
+    item.level = (item.level || 1) + 1;
     if (item.level > 16) item.level = 16;
-    const gainFactor = 1.28;
+    const gainFactor = 1.12;
     item.mainVal = Math.round((item.mainVal || 10) * gainFactor);
     next.lastLog = [`[Forge] ${item.name} amélioré au niveau ${item.level} (-${cost} Adamantium).`].concat((next.lastLog || []).slice(0, 14));
     return { ok: true, state: next };
+  }
+
+
+  function getHeroEffectiveStatsWithInventory(heroId, inst, inventory) {
+    const def = findHeroDef(heroId);
+    if (!def) return { hp: 0, atk: 0, def: 0, spd: 0 };
+    const safeInst = inst || createHeroInstance();
+    const base = computeHeroStats(def.base, safeInst.level, def.rarity, safeInst.rankStars, safeInst.gearPieces);
+    let slotHp = 0, slotAtk = 0, slotDef = 0, slotSpd = 0;
+    if (safeInst.equippedGear && Array.isArray(inventory)) {
+      Object.values(safeInst.equippedGear).forEach((gid) => {
+        const it = inventory.find((x) => x.id === gid);
+        if (!it) return;
+        if (it.mainStat === "ATQ") slotAtk += it.mainVal || 0;
+        else if (it.mainStat === "CRIT") slotAtk += (it.mainVal || 0) * 3;
+        else if (it.mainStat === "PV/DEF") { slotHp += it.mainVal || 0; slotDef += Math.round((it.mainVal || 0) * 0.15); }
+        else if (it.mainStat === "VIT") slotSpd += it.mainVal || 0;
+        else if (it.mainStat === "SET") { slotAtk += (it.mainVal || 0) * 2; slotDef += (it.mainVal || 0) * 2; }
+      });
+    }
+    return {
+      hp: base.hp + slotHp,
+      atk: base.atk + slotAtk,
+      def: base.def + slotDef,
+      spd: base.spd + slotSpd
+    };
   }
 
   function getHeroEffectiveStats(heroId, inst) {
@@ -391,6 +421,7 @@
     resolveRarityForShard,
     summonHero,
     getHeroEffectiveStats,
+    getHeroEffectiveStatsWithInventory,
     GEAR_SLOTS,
     ensureGearInventory,
     ensureHeroSlots,

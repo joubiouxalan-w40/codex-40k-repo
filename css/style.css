@@ -777,7 +777,7 @@ html, body {
   display: block;
 }
 
-/* Arsenal style Raid: Shadow Legends (v0.2.4) */
+/* Arsenal style Raid: Shadow Legends (v0.2.5) */
 .rsl-roster-strip {
   display: flex;
   gap: 7px;
@@ -1105,3 +1105,23 @@ button.rsl-slot {
   border-color: var(--gold-bright);
   background: linear-gradient(90deg, rgba(217, 167, 62, 0.14) 0%, var(--surface-2) 70%);
 }
+
+.rsl-slot.rarity-C { border-color: var(--shard-c); box-shadow: inset 0 0 0 1px rgba(143, 161, 184, 0.25); }
+.rsl-slot.rarity-B { border-color: var(--shard-b); box-shadow: inset 0 0 0 1px rgba(78, 168, 222, 0.3); }
+.rsl-slot.rarity-V { border-color: var(--shard-v); box-shadow: inset 0 0 0 1px rgba(179, 107, 255, 0.35); }
+.rsl-slot.rarity-P { border-color: var(--shard-p); box-shadow: inset 0 0 0 1px rgba(242, 184, 48, 0.45); }
+
+.gear-stock-row.rarity-C { border-left: 3px solid var(--shard-c); }
+.gear-stock-row.rarity-B { border-left: 3px solid var(--shard-b); }
+.gear-stock-row.rarity-V { border-left: 3px solid var(--shard-v); }
+.gear-stock-row.rarity-P { border-left: 3px solid var(--shard-p); }
+
+.gear-upgrade-box.rarity-C { border-color: var(--shard-c); }
+.gear-upgrade-box.rarity-B { border-color: var(--shard-b); }
+.gear-upgrade-box.rarity-V { border-color: var(--shard-v); }
+.gear-upgrade-box.rarity-P { border-color: var(--shard-p); }
+
+.badge.rarity-badge-C { color: var(--shard-c); border-color: rgba(143, 161, 184, 0.55); background: rgba(143, 161, 184, 0.14); }
+.badge.rarity-badge-B { color: var(--shard-b); border-color: rgba(78, 168, 222, 0.55); background: rgba(78, 168, 222, 0.14); }
+.badge.rarity-badge-V { color: var(--shard-v); border-color: rgba(179, 107, 255, 0.55); background: rgba(179, 107, 255, 0.14); }
+.badge.rarity-badge-P { color: var(--shard-p); border-color: rgba(242, 184, 48, 0.65); background: rgba(242, 184, 48, 0.16); }

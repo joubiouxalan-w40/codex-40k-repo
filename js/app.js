@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.2.4";
-  const CACHE_VERSION = "codex-40k-v0.2.4";
-  const STORAGE_KEY = "codex_40k_state_v024";
+  const APP_VERSION = "v0.2.5";
+  const CACHE_VERSION = "codex-40k-v0.2.5";
+  const STORAGE_KEY = "codex_40k_state_v025";
   const {
     FACTIONS,
     CLANS,
@@ -24,6 +24,7 @@
     applyBook,
     summonHero,
     getHeroEffectiveStats,
+    getHeroEffectiveStatsWithInventory,
     GEAR_SLOTS,
     ensureGearInventory,
     ensureHeroSlots,
@@ -61,7 +62,8 @@
           books: Object.assign({}, base.books, parsed.books || {}),
           shards: Object.assign({}, base.shards, parsed.shards || {}),
           ownedHeroes: Object.assign({}, base.ownedHeroes, parsed.ownedHeroes || {}),
-          squad: Array.isArray(parsed.squad) ? parsed.squad : base.squad
+          squad: Array.isArray(parsed.squad) ? parsed.squad : base.squad,
+          gearInventory: Array.isArray(parsed.gearInventory) && parsed.gearInventory.length > 0 ? parsed.gearInventory : undefined
         });
       }
     } catch (_) {}
@@ -122,7 +124,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.4)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.5)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -251,8 +253,98 @@
 
   let arsenalSelectedSlot = "arme1";
   let arsenalSelectedGearId = null;
+  let arsenalBoundView = null;
+
+  function bindArsenalDelegation(container) {
+    if (arsenalBoundView === container) return;
+    arsenalBoundView = container;
+
+    container.addEventListener("click", (e) => {
+      if (activeTab !== "arsenal") return;
+
+      const heroBtn = e.target.closest("[data-arsenal-hero]");
+      if (heroBtn) {
+        arsenalSelectedHeroId = heroBtn.getAttribute("data-arsenal-hero");
+        render();
+        return;
+      }
+
+      const slotBtn = e.target.closest("[data-select-slot]");
+      if (slotBtn) {
+        arsenalSelectedSlot = slotBtn.getAttribute("data-select-slot");
+        const activeId = arsenalSelectedHeroId || Object.keys(state.ownedHeroes || {})[0];
+        const inv = ensureGearInventory(state);
+        const eqId = activeId && state.ownedHeroes[activeId] ? ensureHeroSlots(state.ownedHeroes[activeId])[arsenalSelectedSlot] : null;
+        const firstForSlot = inv.find((g) => g.slot === arsenalSelectedSlot);
+        arsenalSelectedGearId = eqId || (firstForSlot ? firstForSlot.id : arsenalSelectedGearId);
+        render();
+        return;
+      }
+
+      const equipBtn = e.target.closest("[data-equip-gear]");
+      if (equipBtn) {
+        const gid = equipBtn.getAttribute("data-equip-gear");
+        const sk = equipBtn.getAttribute("data-equip-slot");
+        const activeId = arsenalSelectedHeroId || (state.squad && state.squad[0]) || Object.keys(state.ownedHeroes || {})[0];
+        if (!activeId) return;
+        const out = equipGearItem(state, activeId, sk, gid);
+        if (out.ok) {
+          state = out.state;
+          arsenalSelectedGearId = gid;
+          saveState();
+          render();
+        }
+        return;
+      }
+
+      const unequipBtn = e.target.closest("[data-unequip-slot]");
+      if (unequipBtn) {
+        const sk = unequipBtn.getAttribute("data-unequip-slot");
+        const activeId = arsenalSelectedHeroId || (state.squad && state.squad[0]) || Object.keys(state.ownedHeroes || {})[0];
+        if (!activeId) return;
+        const out = unequipGearItem(state, activeId, sk);
+        if (out.ok) {
+          state = out.state;
+          saveState();
+          render();
+        }
+        return;
+      }
+
+      const upBtn = e.target.closest("#btn-upgrade-selected-gear");
+      if (upBtn && !upBtn.disabled) {
+        const inv = ensureGearInventory(state);
+        const targetId = arsenalSelectedGearId || (inv[0] && inv[0].id);
+        if (!targetId) return;
+        const out = upgradeInventoryGear(state, targetId, 30);
+        if (out.ok) {
+          state = out.state;
+          saveState();
+          render();
+        }
+        return;
+      }
+
+      const forgeBtn = e.target.closest("#btn-rsl-forge");
+      if (forgeBtn) {
+        state.adamantium = (state.adamantium || 0) + 60;
+        state.lastLog = ["[Forge] +60 Adamantium alloués à l'Arsenal."].concat((state.lastLog || []).slice(0, 14));
+        saveState();
+        render();
+        return;
+      }
+
+      const pickRow = e.target.closest("[data-pick-gear]");
+      if (pickRow) {
+        arsenalSelectedGearId = pickRow.getAttribute("data-pick-gear");
+        render();
+      }
+    });
+  }
 
   function renderArsenalTab(container) {
+    bindArsenalDelegation(container);
+
     const ownedIds = Object.keys(state.ownedHeroes || {});
     if (ownedIds.length === 0) {
       container.innerHTML = `<div class="card"><h2>Arsenal — Champions</h2><p class="muted">Aucune unité recrutée.</p></div>`;
@@ -260,7 +352,7 @@
     }
 
     const inventory = ensureGearInventory(state);
-    root.__latestGearInventory = inventory;
+    state.gearInventory = inventory;
 
     if (!arsenalSelectedHeroId || !state.ownedHeroes[arsenalSelectedHeroId]) {
       arsenalSelectedHeroId = (state.squad && state.squad[0] && state.ownedHeroes[state.squad[0]])
@@ -282,8 +374,8 @@
     }
     const selectedGear = inventory.find((g) => g.id === arsenalSelectedGearId) || inventory[0];
 
-    const baseStats = getHeroEffectiveStats(activeId, Object.assign({}, inst, { equippedGear: {} }));
-    const curStats = getHeroEffectiveStats(activeId, inst);
+    const baseStats = getHeroEffectiveStatsWithInventory(activeId, Object.assign({}, inst, { equippedGear: {} }), []);
+    const curStats = getHeroEffectiveStatsWithInventory(activeId, inst, inventory);
     const xpNeeded = root.StatsCurves ? root.StatsCurves.xpForNextLevel(inst.level) : 100;
     const xpPct = Math.min(100, Math.round(((inst.xp || 0) / Math.max(1, xpNeeded)) * 100));
 
@@ -308,8 +400,9 @@
       const gid = slotsMap[sl.key];
       const item = gid ? inventory.find((g) => g.id === gid) : null;
       const isSelected = arsenalSelectedSlot === sl.key;
+      const rarityClass = item ? `rarity-${item.rarity || "C"}` : "";
       return `
-        <button type="button" class="rsl-slot ${sl.slotClass} ${item ? "is-equipped" : "is-empty"} ${isSelected ? "is-selected-slot" : ""}" data-select-slot="${sl.key}">
+        <button type="button" class="rsl-slot ${sl.slotClass} ${rarityClass} ${item ? "is-equipped" : "is-empty"} ${isSelected ? "is-selected-slot" : ""}" data-select-slot="${sl.key}">
           <div class="rsl-slot-title">${sl.label}</div>
           <div class="rsl-slot-stat">${item ? item.name.split(" ")[0] : "Vide"}</div>
           <div class="rsl-slot-lvl">${item ? `Nv.${item.level} · +${item.mainVal}` : sl.stat}</div>
@@ -323,10 +416,11 @@
       const isSelected = selectedGear && selectedGear.id === g.id;
       const ownerHeroId = Object.keys(state.ownedHeroes).find((hid) => (state.ownedHeroes[hid].equippedGear || {})[g.slot] === g.id);
       const ownerDef = ownerHeroId ? findHeroDef(ownerHeroId) : null;
+      const rCode = g.rarity || "C";
       return `
-        <div class="gear-stock-row ${isSelected ? "is-selected" : ""}" data-pick-gear="${g.id}">
+        <div class="gear-stock-row rarity-${rCode} ${isSelected ? "is-selected" : ""}" data-pick-gear="${g.id}">
           <div>
-            <strong>${g.name}</strong> <span class="badge">${g.rarity}</span> <span class="badge badge-faction">Nv.${g.level}</span>
+            <strong>${g.name}</strong> <span class="badge rarity-badge-${rCode}">${rCode}</span> <span class="badge badge-faction">Nv.${g.level || 1}</span>
             <div class="muted">${g.mainStat} +${g.mainVal} · ${g.subStat}${ownerDef ? ` · Sur ${ownerDef.name}` : " · Stock libre"}</div>
           </div>
           <div class="gear-stock-actions">
@@ -340,6 +434,7 @@
     }).join("");
 
     const equippedCount = Object.values(slotsMap).filter(Boolean).length;
+    const selRarity = selectedGear ? (selectedGear.rarity || "C") : "C";
 
     container.innerHTML = `
       <div class="card rsl-arsenal-card">
@@ -384,10 +479,10 @@
           <div class="rsl-stat-box"><span class="muted">VIT</span><strong>${curStats.spd}</strong><span class="rsl-delta">+${Math.max(0, curStats.spd - baseStats.spd)}</span></div>
         </div>
 
-        <div class="gear-upgrade-box">
+        <div class="gear-upgrade-box rarity-${selRarity}">
           <div>
-            <strong>Forge sélectionnée : ${selectedGear ? selectedGear.name : "—"}</strong>
-            <div class="muted">${selectedGear ? `${selectedGear.slot} · Nv.${selectedGear.level}/16 · ${selectedGear.mainStat} +${selectedGear.mainVal}` : ""}</div>
+            <strong>Forge sélectionnée : ${selectedGear ? selectedGear.name : "—"}</strong> <span class="badge rarity-badge-${selRarity}">${selRarity}</span>
+            <div class="muted">${selectedGear ? `${selectedGear.slot} · Nv.${selectedGear.level || 1}/16 · ${selectedGear.mainStat} +${selectedGear.mainVal}` : ""}</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btn-upgrade-selected-gear" ${(state.adamantium || 0) < 30 || !selectedGear || (selectedGear.level || 1) >= 16 ? "disabled" : ""}>
             Améliorer (30 Adam.)
@@ -403,79 +498,6 @@
         </div>
       </div>
     `;
-
-    container.querySelectorAll("[data-arsenal-hero]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        arsenalSelectedHeroId = btn.getAttribute("data-arsenal-hero");
-        render();
-      });
-    });
-
-    container.querySelectorAll("[data-select-slot]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        arsenalSelectedSlot = btn.getAttribute("data-select-slot");
-        const eqId = ensureHeroSlots(state.ownedHeroes[activeId])[arsenalSelectedSlot];
-        const firstForSlot = inventory.find((g) => g.slot === arsenalSelectedSlot);
-        arsenalSelectedGearId = eqId || (firstForSlot ? firstForSlot.id : arsenalSelectedGearId);
-        render();
-      });
-    });
-
-    container.querySelectorAll("[data-pick-gear]").forEach((row) => {
-      row.addEventListener("click", (e) => {
-        if (e.target.closest("button")) return;
-        arsenalSelectedGearId = row.getAttribute("data-pick-gear");
-        render();
-      });
-    });
-
-    container.querySelectorAll("[data-equip-gear]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const gid = btn.getAttribute("data-equip-gear");
-        const sk = btn.getAttribute("data-equip-slot");
-        const out = equipGearItem(state, activeId, sk, gid);
-        if (out.ok) {
-          state = out.state;
-          arsenalSelectedGearId = gid;
-          saveState();
-          render();
-        }
-      });
-    });
-
-    container.querySelectorAll("[data-unequip-slot]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const sk = btn.getAttribute("data-unequip-slot");
-        const out = unequipGearItem(state, activeId, sk);
-        if (out.ok) {
-          state = out.state;
-          saveState();
-          render();
-        }
-      });
-    });
-
-    const upGearBtn = document.getElementById("btn-upgrade-selected-gear");
-    if (upGearBtn && selectedGear) {
-      upGearBtn.addEventListener("click", () => {
-        const out = upgradeInventoryGear(state, selectedGear.id, 30);
-        if (out.ok) {
-          state = out.state;
-          saveState();
-          render();
-        }
-      });
-    }
-
-    const forgeBtn = document.getElementById("btn-rsl-forge");
-    if (forgeBtn) {
-      forgeBtn.addEventListener("click", () => {
-        state.adamantium = (state.adamantium || 0) + 60;
-        state.lastLog = ["[Forge] +60 Adamantium alloués à l'Arsenal."].concat((state.lastLog || []).slice(0, 14));
-        saveState();
-        render();
-      });
-    }
   }
 
   function renderInstructionTab(container) {
