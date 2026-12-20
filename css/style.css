@@ -777,7 +777,7 @@ html, body {
   display: block;
 }
 
-/* Arsenal style Raid: Shadow Legends (v0.2.3) */
+/* Arsenal style Raid: Shadow Legends (v0.2.4) */
 .rsl-roster-strip {
   display: flex;
   gap: 7px;
@@ -1063,4 +1063,45 @@ button.rsl-slot {
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.rsl-slot.is-selected-slot {
+  outline: 2px solid var(--gold-bright);
+  box-shadow: 0 0 12px rgba(242, 196, 90, 0.35);
+}
+
+.gear-upgrade-box {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-gold);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.gear-stock-section {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gear-stock-row {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.gear-stock-row.is-selected {
+  border-color: var(--gold-bright);
+  background: linear-gradient(90deg, rgba(217, 167, 62, 0.14) 0%, var(--surface-2) 70%);
 }

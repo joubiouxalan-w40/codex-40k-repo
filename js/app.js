@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.2.3";
-  const CACHE_VERSION = "codex-40k-v0.2.3";
-  const STORAGE_KEY = "codex_40k_state_v023";
+  const APP_VERSION = "v0.2.4";
+  const CACHE_VERSION = "codex-40k-v0.2.4";
+  const STORAGE_KEY = "codex_40k_state_v024";
   const {
     FACTIONS,
     CLANS,
@@ -23,7 +23,13 @@
     upgradeGearPiece,
     applyBook,
     summonHero,
-    getHeroEffectiveStats
+    getHeroEffectiveStats,
+    GEAR_SLOTS,
+    ensureGearInventory,
+    ensureHeroSlots,
+    equipGearItem,
+    unequipGearItem,
+    upgradeInventoryGear
   } = root.GameEngine;
   const { runAllTests } = root.UnitTests;
 
@@ -102,6 +108,11 @@
         <button type="button" id="btn-reset" class="reset-btn">Reset</button>
       </div>
     `;
+    const badgeEl = document.getElementById("app-version-badge");
+    if (badgeEl) badgeEl.textContent = APP_VERSION;
+    const cacheEl = document.getElementById("app-cache-info");
+    if (cacheEl) cacheEl.textContent = `cache: ${CACHE_VERSION}`;
+    document.title = `Codex Tactics 40K — ${APP_VERSION}`;
     const resetBtn = document.getElementById("btn-reset");
     if (resetBtn) resetBtn.addEventListener("click", resetState);
   }
@@ -111,7 +122,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.3)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.4)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -238,119 +249,8 @@
     }
   }
 
-  function getSlotSubstats(slotKey, pieces, rankStars, rarity) {
-    const equipped = pieces >= ({ weapon: 1, helmet: 2, shield: 2, chest: 3, gauntlets: 3, boots: 4 }[slotKey] || 1);
-    const tier = equipped ? Math.min(16, pieces * 4) : 0;
-    const rarityBonus = { C: 1.0, B: 1.25, V: 1.55, P: 1.9 }[rarity] || 1.0;
-    const rankBonus = 1 + Math.max(0, (rankStars || 1) - 1) * 0.15;
-    const mult = equipped ? (tier / 4) * rarityBonus * rankBonus : 0;
-
-    const defs = {
-      weapon: {
-        name: "Arme Tactique",
-        mainStat: "ATQ",
-        mainVal: equipped ? `+${Math.round(32 * mult)}` : "—",
-        subs: [
-          { label: "Taux Crit.", val: equipped ? `+${(2.4 * mult).toFixed(1)}%` : "—" },
-          { label: "Dégâts Crit.", val: equipped ? `+${(4.2 * mult).toFixed(1)}%` : "—" },
-          { label: "Vitesse", val: equipped ? `+${Math.round(2 * mult)}` : "—" }
-        ]
-      },
-      helmet: {
-        name: "Casque Blindé",
-        mainStat: "PV",
-        mainVal: equipped ? `+${Math.round(145 * mult)}` : "—",
-        subs: [
-          { label: "DEF", val: equipped ? `+${Math.round(14 * mult)}` : "—" },
-          { label: "Résistance", val: equipped ? `+${(3.0 * mult).toFixed(1)}%` : "—" },
-          { label: "PV %", val: equipped ? `+${(2.2 * mult).toFixed(1)}%` : "—" }
-        ]
-      },
-      shield: {
-        name: "Bouclier Codex",
-        mainStat: "DEF",
-        mainVal: equipped ? `+${Math.round(28 * mult)}` : "—",
-        subs: [
-          { label: "PV", val: equipped ? `+${Math.round(110 * mult)}` : "—" },
-          { label: "Précision", val: equipped ? `+${(2.8 * mult).toFixed(1)}%` : "—" },
-          { label: "DEF %", val: equipped ? `+${(2.5 * mult).toFixed(1)}%` : "—" }
-        ]
-      },
-      chest: {
-        name: "Plastron de Set",
-        mainStat: "SET / DEF %",
-        mainVal: equipped ? `+${(4.5 * mult).toFixed(1)}%` : "—",
-        subs: [
-          { label: "ATQ %", val: equipped ? `+${(2.6 * mult).toFixed(1)}%` : "—" },
-          { label: "PV %", val: equipped ? `+${(3.1 * mult).toFixed(1)}%` : "—" },
-          { label: "Vitesse", val: equipped ? `+${Math.round(1.5 * mult)}` : "—" }
-        ]
-      },
-      gauntlets: {
-        name: "Gantelets d'Assaut",
-        mainStat: "CRIT",
-        mainVal: equipped ? `+${(6.0 * mult).toFixed(1)}%` : "—",
-        subs: [
-          { label: "Dégâts Crit.", val: equipped ? `+${(5.0 * mult).toFixed(1)}%` : "—" },
-          { label: "ATQ", val: equipped ? `+${Math.round(20 * mult)}` : "—" },
-          { label: "Précision", val: equipped ? `+${(2.0 * mult).toFixed(1)}%` : "—" }
-        ]
-      },
-      boots: {
-        name: "Bottes de Manœuvre",
-        mainStat: "VIT",
-        mainVal: equipped ? `+${Math.round(5 * mult)}` : "—",
-        subs: [
-          { label: "Vitesse", val: equipped ? `+${Math.round(3 * mult)}` : "—" },
-          { label: "DEF", val: equipped ? `+${Math.round(12 * mult)}` : "—" },
-          { label: "Résistance", val: equipped ? `+${(2.7 * mult).toFixed(1)}%` : "—" }
-        ]
-      }
-    };
-
-    return Object.assign({ equipped, tier }, defs[slotKey] || defs.weapon);
-  }
-
-  function renderArsenalSlotModal(def, inst) {
-    if (!arsenalSlotModal || !def || !inst) return "";
-    const pieces = Math.max(0, Math.min(4, inst.gearPieces || 0));
-    const info = getSlotSubstats(arsenalSlotModal.key, pieces, inst.rankStars || 1, def.rarity);
-    const subsHtml = info.subs.map((s) => `
-      <div class="rsl-substat-row">
-        <span>${s.label}</span>
-        <strong>${s.val}</strong>
-      </div>
-    `).join("");
-
-    return `
-      <div class="modal-backdrop" id="rsl-slot-modal-backdrop" role="dialog" aria-modal="true" aria-label="${info.name}">
-        <div class="modal-card rarity-border-${def.rarity}">
-          <div class="card-header-row">
-            <h3>${info.name}</h3>
-            <span class="badge badge-faction">${info.equipped ? `Nv.${info.tier}` : "Non équipé"}</span>
-          </div>
-          <div class="muted">${def.name} · Rareté ${def.rarity} · Requis : ${arsenalSlotModal.reqPieces}/4 pièces</div>
-
-          <div class="rsl-slot-main-box">
-            <span class="muted">Stat principale (${info.mainStat})</span>
-            <strong>${info.mainVal}</strong>
-          </div>
-
-          <div class="rsl-substats-list">
-            <div class="muted filter-label">Sous-statistiques simulées</div>
-            ${subsHtml}
-          </div>
-
-          <div class="rsl-modal-actions">
-            ${!info.equipped && pieces < 4
-              ? `<button type="button" class="btn btn-primary" id="btn-slot-upgrade" ${(state.adamantium || 0) < 30 ? "disabled" : ""}>Forger / Équiper +1 (30 Adam.)</button>`
-              : ""}
-            <button type="button" class="btn" id="btn-close-slot-modal">Fermer</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+  let arsenalSelectedSlot = "arme1";
+  let arsenalSelectedGearId = null;
 
   function renderArsenalTab(container) {
     const ownedIds = Object.keys(state.ownedHeroes || {});
@@ -358,6 +258,9 @@
       container.innerHTML = `<div class="card"><h2>Arsenal — Champions</h2><p class="muted">Aucune unité recrutée.</p></div>`;
       return;
     }
+
+    const inventory = ensureGearInventory(state);
+    root.__latestGearInventory = inventory;
 
     if (!arsenalSelectedHeroId || !state.ownedHeroes[arsenalSelectedHeroId]) {
       arsenalSelectedHeroId = (state.squad && state.squad[0] && state.ownedHeroes[state.squad[0]])
@@ -368,60 +271,81 @@
     const activeId = arsenalSelectedHeroId;
     const def = findHeroDef(activeId);
     const inst = state.ownedHeroes[activeId];
-    const pieces = Math.max(0, Math.min(4, inst.gearPieces || 0));
-    const rankStars = inst.rankStars || 1;
-    const skillTier = inst.skillTier || 0;
-    const baseStats = getHeroEffectiveStats(activeId, Object.assign({}, inst, { gearPieces: 0 }));
+    const slotsMap = ensureHeroSlots(inst);
+
+    const validSlots = GEAR_SLOTS.map((s) => s.key);
+    if (!validSlots.includes(arsenalSelectedSlot)) arsenalSelectedSlot = "arme1";
+
+    const equippedItemId = slotsMap[arsenalSelectedSlot];
+    if (!arsenalSelectedGearId || !inventory.some((g) => g.id === arsenalSelectedGearId)) {
+      arsenalSelectedGearId = equippedItemId || (inventory.find((g) => g.slot === arsenalSelectedSlot) || inventory[0]).id;
+    }
+    const selectedGear = inventory.find((g) => g.id === arsenalSelectedGearId) || inventory[0];
+
+    const baseStats = getHeroEffectiveStats(activeId, Object.assign({}, inst, { equippedGear: {} }));
     const curStats = getHeroEffectiveStats(activeId, inst);
     const xpNeeded = root.StatsCurves ? root.StatsCurves.xpForNextLevel(inst.level) : 100;
     const xpPct = Math.min(100, Math.round(((inst.xp || 0) / Math.max(1, xpNeeded)) * 100));
 
-    // RSL-style 6-slot artifact ring mapped cleanly onto 4-piece gear progression + 2 tactical relics
-    const slots = [
-      { key: "weapon", label: "Arme", sub: "ATQ", reqPieces: 1, slotClass: "slot-top-l" },
-      { key: "helmet", label: "Casque", sub: "PV", reqPieces: 2, slotClass: "slot-top-r" },
-      { key: "shield", label: "Bouclier", sub: "DEF", reqPieces: 2, slotClass: "slot-mid-l" },
-      { key: "chest", label: "Plastron", sub: "SET", reqPieces: 3, slotClass: "slot-mid-r" },
-      { key: "gauntlets", label: "Gantelets", sub: "CRIT", reqPieces: 3, slotClass: "slot-bot-l" },
-      { key: "boots", label: "Bottes", sub: "VIT", reqPieces: 4, slotClass: "slot-bot-r" }
-    ];
-
     const rosterStripHtml = ownedIds.map((hid) => {
       const hDef = findHeroDef(hid);
       const hInst = state.ownedHeroes[hid];
+      const hSlots = ensureHeroSlots(hInst);
+      const eqCount = Object.values(hSlots).filter(Boolean).length;
       const isSel = hid === activeId;
-      const hPieces = hInst.gearPieces || 0;
       return `
         <button type="button" class="rsl-roster-item rarity-${hDef ? hDef.rarity : "C"} ${isSel ? "is-selected" : ""}" data-arsenal-hero="${hid}">
           <div class="rsl-roster-art">${renderHeroArt(hDef, "UN")}</div>
           <div class="rsl-roster-meta">
             <span class="rsl-roster-name">${hDef ? hDef.name.split(" ")[0] : hid}</span>
-            <span class="rsl-roster-sub">★${hInst.rankStars || 1} · Nv.${hInst.level || 1} · ${hPieces}/4</span>
+            <span class="rsl-roster-sub">★${hInst.rankStars || 1} · ${eqCount}/5</span>
           </div>
         </button>
       `;
     }).join("");
 
-    const ringSlotsHtml = slots.map((sl) => {
-      const equipped = pieces >= sl.reqPieces;
-      const lvlTag = equipped ? `Nv.${Math.min(16, pieces * 4)}` : "Vide";
+    const ringSlotsHtml = GEAR_SLOTS.map((sl) => {
+      const gid = slotsMap[sl.key];
+      const item = gid ? inventory.find((g) => g.id === gid) : null;
+      const isSelected = arsenalSelectedSlot === sl.key;
       return `
-        <button type="button" class="rsl-slot ${sl.slotClass} ${equipped ? "is-equipped" : "is-empty"}" data-slot-key="${sl.key}" data-slot-req="${sl.reqPieces}" title="${sl.label} (${sl.sub})">
+        <button type="button" class="rsl-slot ${sl.slotClass} ${item ? "is-equipped" : "is-empty"} ${isSelected ? "is-selected-slot" : ""}" data-select-slot="${sl.key}">
           <div class="rsl-slot-title">${sl.label}</div>
-          <div class="rsl-slot-stat">${sl.sub}</div>
-          <div class="rsl-slot-lvl">${lvlTag}</div>
+          <div class="rsl-slot-stat">${item ? item.name.split(" ")[0] : "Vide"}</div>
+          <div class="rsl-slot-lvl">${item ? `Nv.${item.level} · +${item.mainVal}` : sl.stat}</div>
         </button>
       `;
     }).join("");
 
-    const setActive = pieces >= 4;
-    const fullSetsCount = ownedIds.filter((id) => (state.ownedHeroes[id].gearPieces || 0) >= 4).length;
+    const slotStock = inventory.filter((g) => g.slot === arsenalSelectedSlot);
+    const stockHtml = slotStock.map((g) => {
+      const isEquippedHere = slotsMap[arsenalSelectedSlot] === g.id;
+      const isSelected = selectedGear && selectedGear.id === g.id;
+      const ownerHeroId = Object.keys(state.ownedHeroes).find((hid) => (state.ownedHeroes[hid].equippedGear || {})[g.slot] === g.id);
+      const ownerDef = ownerHeroId ? findHeroDef(ownerHeroId) : null;
+      return `
+        <div class="gear-stock-row ${isSelected ? "is-selected" : ""}" data-pick-gear="${g.id}">
+          <div>
+            <strong>${g.name}</strong> <span class="badge">${g.rarity}</span> <span class="badge badge-faction">Nv.${g.level}</span>
+            <div class="muted">${g.mainStat} +${g.mainVal} · ${g.subStat}${ownerDef ? ` · Sur ${ownerDef.name}` : " · Stock libre"}</div>
+          </div>
+          <div class="gear-stock-actions">
+            ${isEquippedHere
+              ? `<button type="button" class="btn btn-sm" data-unequip-slot="${g.slot}">Retirer</button>`
+              : `<button type="button" class="btn btn-sm btn-primary" data-equip-gear="${g.id}" data-equip-slot="${g.slot}">Équiper</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const equippedCount = Object.values(slotsMap).filter(Boolean).length;
 
     container.innerHTML = `
       <div class="card rsl-arsenal-card">
         <div class="card-header-row">
-          <h2>Arsenal — Gestion des Champions</h2>
-          <span class="badge badge-faction">${fullSetsCount} Set(s) 4/4</span>
+          <h2>Arsenal — Stock &amp; Équipements</h2>
+          <span class="badge badge-faction">${equippedCount}/5 Slots</span>
         </div>
 
         <div class="rsl-roster-strip" role="tablist" aria-label="Sélection du champion">
@@ -429,8 +353,8 @@
         </div>
 
         <div class="rsl-champion-stage">
-          <div class="rsl-set-pill ${setActive ? "is-active" : ""}">
-            ${setActive ? "SET TACTIQUE 4/4 ACTIF (+15% STATS)" : `SET TACTIQUE : ${pieces}/4 PIÈCES (+15% À 4/4)`}
+          <div class="rsl-set-pill ${equippedCount === 5 ? "is-active" : ""}">
+            SLOT ACTIF : ${arsenalSelectedSlot.toUpperCase()} · ${equippedCount}/5 ÉQUIPÉS
           </div>
 
           <div class="rsl-wheel">
@@ -439,7 +363,7 @@
               ${renderHeroArt(def, "UN")}
               <div class="rsl-center-overlay">
                 <strong>${def ? def.name : activeId}</strong>
-                <span>★${rankStars} · Niv.${inst.level || 1} · ${SKILL_TIERS[skillTier] || "Base"}</span>
+                <span>★${inst.rankStars || 1} · Niv.${inst.level || 1}</span>
               </div>
             </div>
           </div>
@@ -454,50 +378,30 @@
         </div>
 
         <div class="rsl-stats-panel">
-          <div class="rsl-stat-box">
-            <span class="muted">PV</span>
-            <strong>${curStats.hp}</strong>
-            <span class="rsl-delta">+${Math.max(0, curStats.hp - baseStats.hp)}</span>
-          </div>
-          <div class="rsl-stat-box">
-            <span class="muted">ATQ</span>
-            <strong>${curStats.atk}</strong>
-            <span class="rsl-delta">+${Math.max(0, curStats.atk - baseStats.atk)}</span>
-          </div>
-          <div class="rsl-stat-box">
-            <span class="muted">DEF</span>
-            <strong>${curStats.def}</strong>
-            <span class="rsl-delta">+${Math.max(0, curStats.def - baseStats.def)}</span>
-          </div>
-          <div class="rsl-stat-box">
-            <span class="muted">VIT</span>
-            <strong>${curStats.spd}</strong>
-            <span class="rsl-delta">Base</span>
-          </div>
+          <div class="rsl-stat-box"><span class="muted">PV</span><strong>${curStats.hp}</strong><span class="rsl-delta">+${Math.max(0, curStats.hp - baseStats.hp)}</span></div>
+          <div class="rsl-stat-box"><span class="muted">ATQ</span><strong>${curStats.atk}</strong><span class="rsl-delta">+${Math.max(0, curStats.atk - baseStats.atk)}</span></div>
+          <div class="rsl-stat-box"><span class="muted">DEF</span><strong>${curStats.def}</strong><span class="rsl-delta">+${Math.max(0, curStats.def - baseStats.def)}</span></div>
+          <div class="rsl-stat-box"><span class="muted">VIT</span><strong>${curStats.spd}</strong><span class="rsl-delta">+${Math.max(0, curStats.spd - baseStats.spd)}</span></div>
         </div>
 
-        <div class="rsl-actions-grid">
-          <button type="button" class="btn btn-primary" id="btn-rsl-upgrade" ${(state.adamantium || 0) < 30 || pieces >= 4 ? "disabled" : ""}>
-            ${pieces >= 4 ? "Set Complet (4/4)" : "Forger / Équiper +1 (30 Adam.)"}
-          </button>
-          <button type="button" class="btn" id="btn-rsl-complete" ${(state.adamantium || 0) < (4 - pieces) * 30 || pieces >= 4 ? "disabled" : ""}>
-            Compléter Set (${(4 - pieces) * 30} Adam.)
-          </button>
-          <button type="button" class="btn btn-sm" id="btn-rsl-salvage" ${pieces <= 0 ? "disabled" : ""}>
-            Démonter 1 pièce (+15)
-          </button>
-          <button type="button" class="btn btn-sm" id="btn-rsl-forge">+60 Adamantium</button>
-        </div>
-
-        <div class="rsl-skill-footer">
+        <div class="gear-upgrade-box">
           <div>
-            <strong>${def && def.skill ? def.skill.name : "Doctrine"}</strong>
-            <div class="muted">${def && def.skill ? def.skill.desc : ""}</div>
+            <strong>Forge sélectionnée : ${selectedGear ? selectedGear.name : "—"}</strong>
+            <div class="muted">${selectedGear ? `${selectedGear.slot} · Nv.${selectedGear.level}/16 · ${selectedGear.mainStat} +${selectedGear.mainVal}` : ""}</div>
           </div>
-          <span class="badge badge-faction">${SKILL_TIERS[skillTier] || "Base"}</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-upgrade-selected-gear" ${(state.adamantium || 0) < 30 || !selectedGear || (selectedGear.level || 1) >= 16 ? "disabled" : ""}>
+            Améliorer (30 Adam.)
+          </button>
+        </div>
+
+        <div class="gear-stock-section">
+          <div class="card-header-row">
+            <h3>Stock (${arsenalSelectedSlot})</h3>
+            <button type="button" class="btn btn-sm" id="btn-rsl-forge">+60 Adamantium</button>
+          </div>
+          ${stockHtml || '<p class="muted">Aucun équipement en stock pour ce slot.</p>'}
         </div>
       </div>
-      ${renderArsenalSlotModal(def, inst)}
     `;
 
     container.querySelectorAll("[data-arsenal-hero]").forEach((btn) => {
@@ -507,47 +411,59 @@
       });
     });
 
-    const upBtn = document.getElementById("btn-rsl-upgrade");
-    if (upBtn) {
-      upBtn.addEventListener("click", () => {
-        const out = upgradeGearPiece(state, activeId, 30);
+    container.querySelectorAll("[data-select-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        arsenalSelectedSlot = btn.getAttribute("data-select-slot");
+        const eqId = ensureHeroSlots(state.ownedHeroes[activeId])[arsenalSelectedSlot];
+        const firstForSlot = inventory.find((g) => g.slot === arsenalSelectedSlot);
+        arsenalSelectedGearId = eqId || (firstForSlot ? firstForSlot.id : arsenalSelectedGearId);
+        render();
+      });
+    });
+
+    container.querySelectorAll("[data-pick-gear]").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        arsenalSelectedGearId = row.getAttribute("data-pick-gear");
+        render();
+      });
+    });
+
+    container.querySelectorAll("[data-equip-gear]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gid = btn.getAttribute("data-equip-gear");
+        const sk = btn.getAttribute("data-equip-slot");
+        const out = equipGearItem(state, activeId, sk, gid);
+        if (out.ok) {
+          state = out.state;
+          arsenalSelectedGearId = gid;
+          saveState();
+          render();
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-unequip-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sk = btn.getAttribute("data-unequip-slot");
+        const out = unequipGearItem(state, activeId, sk);
         if (out.ok) {
           state = out.state;
           saveState();
           render();
         }
       });
-    }
+    });
 
-    const compBtn = document.getElementById("btn-rsl-complete");
-    if (compBtn) {
-      compBtn.addEventListener("click", () => {
-        let cur = state;
-        let count = 0;
-        while ((cur.ownedHeroes[activeId].gearPieces || 0) < 4 && (cur.adamantium || 0) >= 30) {
-          const out = upgradeGearPiece(cur, activeId, 30);
-          if (!out.ok) break;
-          cur = out.state;
-          count++;
-        }
-        if (count > 0) {
-          state = cur;
+    const upGearBtn = document.getElementById("btn-upgrade-selected-gear");
+    if (upGearBtn && selectedGear) {
+      upGearBtn.addEventListener("click", () => {
+        const out = upgradeInventoryGear(state, selectedGear.id, 30);
+        if (out.ok) {
+          state = out.state;
           saveState();
           render();
         }
-      });
-    }
-
-    const salvBtn = document.getElementById("btn-rsl-salvage");
-    if (salvBtn) {
-      salvBtn.addEventListener("click", () => {
-        const hInst = state.ownedHeroes[activeId];
-        if (!hInst || (hInst.gearPieces || 0) <= 0) return;
-        hInst.gearPieces -= 1;
-        state.adamantium = (state.adamantium || 0) + 15;
-        state.lastLog = [`[Arsenal] Pièce démontée sur ${def ? def.name : activeId} (+15 Adamantium).`].concat((state.lastLog || []).slice(0, 14));
-        saveState();
-        render();
       });
     }
 
@@ -558,46 +474,6 @@
         state.lastLog = ["[Forge] +60 Adamantium alloués à l'Arsenal."].concat((state.lastLog || []).slice(0, 14));
         saveState();
         render();
-      });
-    }
-
-    container.querySelectorAll("[data-slot-key]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        arsenalSlotModal = {
-          key: btn.getAttribute("data-slot-key"),
-          reqPieces: Number(btn.getAttribute("data-slot-req") || 1)
-        };
-        render();
-      });
-    });
-
-    const slotUpBtn = document.getElementById("btn-slot-upgrade");
-    if (slotUpBtn) {
-      slotUpBtn.addEventListener("click", () => {
-        const out = upgradeGearPiece(state, activeId, 30);
-        if (out.ok) {
-          state = out.state;
-          saveState();
-          render();
-        }
-      });
-    }
-
-    const closeSlotBtn = document.getElementById("btn-close-slot-modal");
-    if (closeSlotBtn) {
-      closeSlotBtn.addEventListener("click", () => {
-        arsenalSlotModal = null;
-        render();
-      });
-    }
-
-    const slotBackdrop = document.getElementById("rsl-slot-modal-backdrop");
-    if (slotBackdrop) {
-      slotBackdrop.addEventListener("click", (e) => {
-        if (e.target === slotBackdrop) {
-          arsenalSlotModal = null;
-          render();
-        }
       });
     }
   }

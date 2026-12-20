@@ -273,6 +273,106 @@
     };
   }
 
+
+  const GEAR_SLOTS = [
+    { key: "arme1", label: "Arme 1", stat: "ATQ", slotClass: "slot-top-l" },
+    { key: "arme2", label: "Arme 2", stat: "CRIT", slotClass: "slot-mid-l" },
+    { key: "armure", label: "Armure", stat: "PV/DEF", slotClass: "slot-bot-l" },
+    { key: "relique1", label: "Relique 1", stat: "VIT", slotClass: "slot-top-r" },
+    { key: "relique2", label: "Relique 2", stat: "SET", slotClass: "slot-bot-r" }
+  ];
+
+  function ensureGearInventory(state) {
+    if (!state.gearInventory || !Array.isArray(state.gearInventory) || state.gearInventory.length === 0) {
+      state.gearInventory = [
+        { id: "g-a1-1", name: "Bolter Sanctifié", slot: "arme1", rarity: "B", level: 4, mainStat: "ATQ", mainVal: 42, subStat: "Taux Crit. +3.5%" },
+        { id: "g-a1-2", name: "Carabine Plasma", slot: "arme1", rarity: "V", level: 8, mainStat: "ATQ", mainVal: 68, subStat: "Dégâts Crit. +7.0%" },
+        { id: "g-a2-1", name: "Épée Tronçonneuse", slot: "arme2", rarity: "C", level: 4, mainStat: "CRIT", mainVal: 6, subStat: "ATQ +18" },
+        { id: "g-a2-2", name: "Gantelet Énergétique", slot: "arme2", rarity: "P", level: 12, mainStat: "CRIT", mainVal: 14, subStat: "Dégâts Crit. +12%" },
+        { id: "g-ar-1", name: "Armure Céramite", slot: "armure", rarity: "B", level: 4, mainStat: "PV/DEF", mainVal: 140, subStat: "DEF +16" },
+        { id: "g-ar-2", name: "Cuirasse d'Égide", slot: "armure", rarity: "V", level: 8, mainStat: "PV/DEF", mainVal: 235, subStat: "PV +180" },
+        { id: "g-r1-1", name: "Sceau de Pureté", slot: "relique1", rarity: "C", level: 4, mainStat: "VIT", mainVal: 4, subStat: "Résistance +4%" },
+        { id: "g-r1-2", name: "Boussole du Warp", slot: "relique1", rarity: "V", level: 8, mainStat: "VIT", mainVal: 9, subStat: "Précision +6%" },
+        { id: "g-r2-1", name: "Codex Relique", slot: "relique2", rarity: "B", level: 4, mainStat: "SET", mainVal: 5, subStat: "DEF % +4.5%" },
+        { id: "g-r2-2", name: "Cœur d'Adamantium", slot: "relique2", rarity: "P", level: 12, mainStat: "SET", mainVal: 12, subStat: "ATQ % +9.5%" }
+      ];
+    }
+    return state.gearInventory;
+  }
+
+  function ensureHeroSlots(inst) {
+    if (!inst.equippedGear || typeof inst.equippedGear !== "object") {
+      inst.equippedGear = {
+        arme1: null,
+        arme2: null,
+        armure: null,
+        relique1: null,
+        relique2: null
+      };
+    }
+    return inst.equippedGear;
+  }
+
+  function equipGearItem(state, heroId, slotKey, gearId) {
+    const next = cloneState(state);
+    ensureGearInventory(next);
+    const inst = next.ownedHeroes[heroId];
+    if (!inst) return { ok: false, state: next, reason: "Unité introuvable" };
+    const slots = ensureHeroSlots(inst);
+    const item = next.gearInventory.find((g) => g.id === gearId);
+    if (!item) return { ok: false, state: next, reason: "Équipement introuvable" };
+    if (item.slot !== slotKey) return { ok: false, state: next, reason: "Slot incompatible" };
+
+    // Unequip if already on another hero
+    Object.keys(next.ownedHeroes).forEach((hid) => {
+      const hSlots = ensureHeroSlots(next.ownedHeroes[hid]);
+      Object.keys(hSlots).forEach((sk) => {
+        if (hSlots[sk] === gearId) hSlots[sk] = null;
+      });
+    });
+
+    slots[slotKey] = gearId;
+    const equippedCount = Object.values(slots).filter(Boolean).length;
+    inst.gearPieces = Math.min(4, equippedCount);
+    const def = findHeroDef(heroId);
+    next.lastLog = [`[Arsenal] ${item.name} équipé sur ${def ? def.name : heroId} (${slotKey}).`].concat((next.lastLog || []).slice(0, 14));
+    return { ok: true, state: next };
+  }
+
+  function unequipGearItem(state, heroId, slotKey) {
+    const next = cloneState(state);
+    const inst = next.ownedHeroes[heroId];
+    if (!inst) return { ok: false, state: next };
+    const slots = ensureHeroSlots(inst);
+    const prevId = slots[slotKey];
+    slots[slotKey] = null;
+    const equippedCount = Object.values(slots).filter(Boolean).length;
+    inst.gearPieces = Math.min(4, equippedCount);
+    const item = (next.gearInventory || []).find((g) => g.id === prevId);
+    const def = findHeroDef(heroId);
+    if (item) {
+      next.lastLog = [`[Arsenal] ${item.name} retiré de ${def ? def.name : heroId} (${slotKey}).`].concat((next.lastLog || []).slice(0, 14));
+    }
+    return { ok: true, state: next };
+  }
+
+  function upgradeInventoryGear(state, gearId, cost = 30) {
+    const next = cloneState(state);
+    ensureGearInventory(next);
+    const item = next.gearInventory.find((g) => g.id === gearId);
+    if (!item) return { ok: false, state: next, reason: "Équipement introuvable" };
+    if ((next.adamantium || 0) < cost) return { ok: false, state: next, reason: "Adamantium insuffisant" };
+    if ((item.level || 1) >= 16) return { ok: false, state: next, reason: "Niveau max 16 atteint" };
+
+    next.adamantium -= cost;
+    item.level = (item.level || 1) + 4;
+    if (item.level > 16) item.level = 16;
+    const gainFactor = 1.28;
+    item.mainVal = Math.round((item.mainVal || 10) * gainFactor);
+    next.lastLog = [`[Forge] ${item.name} amélioré au niveau ${item.level} (-${cost} Adamantium).`].concat((next.lastLog || []).slice(0, 14));
+    return { ok: true, state: next };
+  }
+
   function getHeroEffectiveStats(heroId, inst) {
     const def = findHeroDef(heroId);
     if (!def) return { hp: 0, atk: 0, def: 0, spd: 0 };
@@ -290,6 +390,12 @@
     applyBook,
     resolveRarityForShard,
     summonHero,
-    getHeroEffectiveStats
+    getHeroEffectiveStats,
+    GEAR_SLOTS,
+    ensureGearInventory,
+    ensureHeroSlots,
+    equipGearItem,
+    unequipGearItem,
+    upgradeInventoryGear
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);
