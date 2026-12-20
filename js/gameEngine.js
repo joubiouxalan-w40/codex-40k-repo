@@ -409,36 +409,61 @@
       state.skillLevels = {};
     }
     if (!state.skillLevels[heroId]) {
-      state.skillLevels[heroId] = { active: 1, passive: 1 };
+      state.skillLevels[heroId] = { active: 1, passive: 1, ultimate: 1 };
+    } else if (typeof state.skillLevels[heroId].ultimate !== "number") {
+      state.skillLevels[heroId].ultimate = 1;
     }
     return state.skillLevels[heroId];
   }
 
-  function getSkillUpgradeCost(currentLv) {
+  function getSkillMaxLevel(heroId, skillId) {
+    const def = findHeroDef(heroId);
+    const sk = (def && Array.isArray(def.skills)) ? def.skills.find((s) => s.id === skillId) : null;
+    if (sk && sk.maxLv) return sk.maxLv;
+    if (skillId === "ultimate") return 5;
+    if (skillId === "passive") return 6;
+    return 8;
+  }
+
+  function getSkillUpgradeCost(currentLv, skillId = "active") {
     const lv = Math.max(1, Number(currentLv) || 1);
+    const factor = skillId === "ultimate" ? 1.45 : (skillId === "passive" ? 1.15 : 1.0);
+    const tdCost = Math.round(lv * 30 * factor);
+    const bookTier = skillId === "ultimate" ? (lv >= 3 ? 3 : 2) : (lv >= 5 ? 2 : 1);
+    const bookCount = skillId === "ultimate" && lv >= 4 ? 2 : 1;
     return {
-      tacticalData: lv * 35,
-      bookTier: lv >= 5 ? 2 : 1,
-      bookCount: 1
+      tacticalData: tdCost,
+      bookTier,
+      bookCount
     };
   }
 
   function computeSkillEffect(heroId, skillId, lv) {
     const def = findHeroDef(heroId);
     const skills = (def && Array.isArray(def.skills)) ? def.skills : [];
-    const sk = skills.find((s) => s.id === skillId) || skills[0] || { baseMult: 120, cd: 3, kind: "Active", name: "Compétence" };
-    const safeLv = Math.max(1, Math.min(8, Number(lv) || 1));
-    const mult = Math.round((sk.baseMult || 120) * (1 + (safeLv - 1) * 0.14));
+    const sk = skills.find((s) => s.id === skillId) || skills[0] || { baseMult: 120, cd: 3, kind: "Active", name: "Compétence", maxLv: 8 };
+    const maxLv = sk.maxLv || getSkillMaxLevel(heroId, skillId);
+    const safeLv = Math.max(1, Math.min(maxLv, Number(lv) || 1));
+    const stepGain = skillId === "ultimate" ? 0.18 : (skillId === "passive" ? 0.12 : 0.14);
+    const mult = Math.round((sk.baseMult || 120) * (1 + (safeLv - 1) * stepGain));
     const cd = sk.cd > 0 ? Math.max(1, sk.cd - Math.floor((safeLv - 1) / 3)) : 0;
     return {
       id: sk.id,
       kind: sk.kind,
       name: sk.name,
       level: safeLv,
+      maxLv,
       mult,
       cd,
       desc: sk.desc
     };
+  }
+
+  function getHeroSkillMasteryBonus(state, heroId) {
+    const map = ensureHeroSkillLevels(state, heroId);
+    const totalLv = (map.active || 1) + (map.passive || 1) + (map.ultimate || 1);
+    const bonusPct = Math.max(0, (totalLv - 3) * 2);
+    return { totalLv, bonusPct };
   }
 
   function upgradeHeroSkill(state, heroId, skillId) {
@@ -446,13 +471,14 @@
     if (!next.ownedHeroes || !next.ownedHeroes[heroId]) {
       return { ok: false, state: next, message: "Unité non recrutée." };
     }
-    const skKey = skillId === "passive" ? "passive" : "active";
+    const skKey = (skillId === "passive" || skillId === "ultimate") ? skillId : "active";
     const map = ensureHeroSkillLevels(next, heroId);
     const curLv = map[skKey] || 1;
-    if (curLv >= 8) {
-      return { ok: false, state: next, message: "Compétence au niveau maximum (8/8)." };
+    const maxLv = getSkillMaxLevel(heroId, skKey);
+    if (curLv >= maxLv) {
+      return { ok: false, state: next, message: `Compétence au niveau maximum (${maxLv}/${maxLv}).` };
     }
-    const cost = getSkillUpgradeCost(curLv);
+    const cost = getSkillUpgradeCost(curLv, skKey);
     const td = next.tacticalData || 0;
     const books = next.books || {};
     const bookCnt = books[cost.bookTier] || 0;
@@ -467,16 +493,16 @@
     map[skKey] = curLv + 1;
     const def = findHeroDef(heroId);
     const eff = computeSkillEffect(heroId, skKey, map[skKey]);
-    const msg = `[Instruction] ${def ? def.name : heroId} — ${eff.name} (${eff.kind}) Niv.${eff.level} (${eff.mult}%).`;
+    const mastery = getHeroSkillMasteryBonus(next, heroId);
+    const msg = `[Instruction] ${def ? def.name : heroId} — ${eff.name} (${eff.kind}) Niv.${eff.level}/${eff.maxLv} (${eff.mult}% · Maîtrise +${mastery.bonusPct}%).`;
     pushLog(next, msg);
     return { ok: true, state: next, message: msg };
   }
 
-  function synthesizeTacticalData(state, amount = 60) {
+  function synthesizeTacticalData(state, amount = 60, adamCost = 30) {
     const next = cloneState(state);
-    const adamCost = 30;
     if ((next.adamantium || 0) < adamCost) {
-      return { ok: false, state: next, message: "Adamantium insuffisant (30 requis)." };
+      return { ok: false, state: next, message: `Adamantium insuffisant (${adamCost} requis).` };
     }
     next.adamantium -= adamCost;
     next.tacticalData = (next.tacticalData || 0) + amount;
@@ -514,6 +540,8 @@
     getSkillUpgradeCost,
     computeSkillEffect,
     upgradeHeroSkill,
-    synthesizeTacticalData
+    synthesizeTacticalData,
+    getSkillMaxLevel,
+    getHeroSkillMasteryBonus
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

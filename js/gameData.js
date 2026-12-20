@@ -73,7 +73,7 @@
       rarity: "C",
       skill: { name: "Salve de Fusil Laser", desc: "Tir groupé infligeant 125% ATQ à une cible." },
       base: { hp: 520, atk: 65, def: 48, spd: 98 },
-      skills: [{"id": "active", "kind": "Active", "name": "Salve de Fusil Laser", "baseMult": 125, "cd": 2, "desc": "Tir groupé infligeant 125% ATQ à une cible."}, {"id": "passive", "kind": "Passive", "name": "Ligne de Mire", "baseMult": 8, "cd": 0, "desc": "Bonus de précision et +8% ATQ en formation."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Salve de Fusil Laser", "baseMult": 125, "cd": 2, "maxLv": 8, "desc": "Tir groupé (125% ATQ) sur une cible."}, {"id": "passive", "kind": "Passive", "name": "Ligne de Mire", "baseMult": 8, "cd": 0, "maxLv": 6, "desc": "+8% ATQ en formation et précision accrue."}, {"id": "ultimate", "kind": "Ultime", "name": "Barrage de Cadia", "baseMult": 210, "cd": 4, "maxLv": 5, "desc": "Frappe d'escouade (210% ATQ) et marquage tactique."}]
     },
     {
       id: "kasrkin_gi",
@@ -86,7 +86,7 @@
       rarity: "B",
       skill: { name: "Tir de Saturation Radiante", desc: "Perce 25% de DEF ennemie et inflige 150% ATQ." },
       base: { hp: 710, atk: 92, def: 72, spd: 106 },
-      skills: [{"id": "active", "kind": "Active", "name": "Tir de Saturation Radiante", "baseMult": 150, "cd": 3, "desc": "Perce 25% de DEF ennemie et inflige 150% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Visée Optique", "baseMult": 10, "cd": 0, "desc": "Augmente le taux critique et la pénétration d'armure."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Tir de Saturation Radiante", "baseMult": 150, "cd": 3, "maxLv": 8, "desc": "Perce 25% DEF et inflige 150% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Visée Optique", "baseMult": 10, "cd": 0, "maxLv": 6, "desc": "+10% taux critique et pénétration d'armure."}, {"id": "ultimate", "kind": "Ultime", "name": "Protocole Hellgun", "baseMult": 240, "cd": 4, "maxLv": 5, "desc": "Salve perforante (240% ATQ) sur cible prioritaire."}]
     },
     {
       id: "commissaire_gi",
@@ -99,7 +99,7 @@
       rarity: "V",
       skill: { name: "Discipline de Fer", desc: "Augmente l'ATQ de l'escouade de 20% pendant 2 tours." },
       base: { hp: 920, atk: 118, def: 96, spd: 112 },
-      skills: [{"id": "active", "kind": "Active", "name": "Discipline de Fer", "baseMult": 140, "cd": 3, "desc": "Augmente l'ATQ de l'escouade de 20% pendant 2 tours."}, {"id": "passive", "kind": "Passive", "name": "Exécution Sommaire", "baseMult": 12, "cd": 0, "desc": "Stabilise le moral et booste les dégâts alliés."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Discipline de Fer", "baseMult": 140, "cd": 3, "maxLv": 8, "desc": "+20% ATQ d'escouade (2 tours) + frappe 140%."}, {"id": "passive", "kind": "Passive", "name": "Exécution Sommaire", "baseMult": 12, "cd": 0, "maxLv": 6, "desc": "Moral d'acier : +12% dégâts alliés."}, {"id": "ultimate", "kind": "Ultime", "name": "Jugement de l'Imperium", "baseMult": 230, "cd": 4, "maxLv": 5, "desc": "Ordre absolu (230% ATQ) et purge d'affaiblissement."}]
     },
     {
       id: "intercessor_sm",
@@ -112,7 +112,7 @@
       rarity: "B",
       skill: { name: "Doctrine Bolter", desc: "Double frappe précise à 145% ATQ." },
       base: { hp: 740, atk: 88, def: 76, spd: 104 },
-      skills: [{"id": "active", "kind": "Active", "name": "Doctrine Bolter", "baseMult": 145, "cd": 2, "desc": "Double frappe précise à 145% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Céramite Tactique", "baseMult": 10, "cd": 0, "desc": "Réduit les dégâts subis sur le flanc."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Doctrine Bolter", "baseMult": 145, "cd": 2, "maxLv": 8, "desc": "Double frappe précise à 145% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Céramite Tactique", "baseMult": 10, "cd": 0, "maxLv": 6, "desc": "-10% dégâts subis sur le flanc."}, {"id": "ultimate", "kind": "Ultime", "name": "Assaut Primaris", "baseMult": 235, "cd": 4, "maxLv": 5, "desc": "Déferlante (235% ATQ) et bouclier léger."}]
     },
     {
       id: "chapelain_sm",
@@ -125,7 +125,7 @@
       rarity: "V",
       skill: { name: "Litanie de Haine", desc: "Renforce la DEF et la vitesse d'action des alliés." },
       base: { hp: 980, atk: 124, def: 104, spd: 110 },
-      skills: [{"id": "active", "kind": "Active", "name": "Litanie de Haine", "baseMult": 155, "cd": 3, "desc": "Renforce la DEF et la vitesse d'action des alliés."}, {"id": "passive", "kind": "Passive", "name": "Croisade Zélée", "baseMult": 12, "cd": 0, "desc": "Augmente les dégâts critiques de l'escouade."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Litanie de Haine", "baseMult": 155, "cd": 3, "maxLv": 8, "desc": "Renforce DEF et VIT d'escouade + frappe 155%."}, {"id": "passive", "kind": "Passive", "name": "Croisade Zélée", "baseMult": 12, "cd": 0, "maxLv": 6, "desc": "+12% dégâts critiques de l'escouade."}, {"id": "ultimate", "kind": "Ultime", "name": "Verdict du Crozius", "baseMult": 255, "cd": 4, "maxLv": 5, "desc": "Impact sacré (255% ATQ) et bénédiction."}]
     },
     {
       id: "capitaine_sm",
@@ -138,7 +138,7 @@
       rarity: "P",
       skill: { name: "Frappe Orbitale Codex", desc: "Dégâts lourds de zone (185% ATQ) et bouclier tactique." },
       base: { hp: 1240, atk: 155, def: 130, spd: 118 },
-      skills: [{"id": "active", "kind": "Active", "name": "Frappe Orbitale Codex", "baseMult": 185, "cd": 4, "desc": "Dégâts lourds de zone (185% ATQ) et bouclier tactique."}, {"id": "passive", "kind": "Passive", "name": "Aura du Chapitre", "baseMult": 15, "cd": 0, "desc": "Confère un bouclier et +15% de résilience."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Frappe Orbitale Codex", "baseMult": 185, "cd": 4, "maxLv": 8, "desc": "Dégâts lourds de zone (185% ATQ) et bouclier."}, {"id": "passive", "kind": "Passive", "name": "Aura du Chapitre", "baseMult": 15, "cd": 0, "maxLv": 6, "desc": "Bouclier tactique et +15% résilience."}, {"id": "ultimate", "kind": "Ultime", "name": "Décret du Seigneur", "baseMult": 290, "cd": 5, "maxLv": 5, "desc": "Bombardement (290% ATQ) + boost escouade."}]
     },
     {
       id: "boy_ork",
@@ -151,7 +151,7 @@
       rarity: "C",
       skill: { name: "Charge Brutale", desc: "Assaut mêlée à 130% ATQ avec bonus de vitesse." },
       base: { hp: 610, atk: 82, def: 45, spd: 102 },
-      skills: [{"id": "active", "kind": "Active", "name": "Charge Brutale", "baseMult": 130, "cd": 2, "desc": "Assaut mêlée à 130% ATQ avec bonus de vitesse."}, {"id": "passive", "kind": "Passive", "name": "Têtu Kom Un Ork", "baseMult": 9, "cd": 0, "desc": "Réduit les dégâts reçus sous 50% PV."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Charge Brutale", "baseMult": 130, "cd": 2, "maxLv": 8, "desc": "Assaut mêlée (130% ATQ) + élan."}, {"id": "passive", "kind": "Passive", "name": "Têtu Kom Un Ork", "baseMult": 9, "cd": 0, "maxLv": 6, "desc": "Réduit les dégâts reçus sous 50% PV."}, {"id": "ultimate", "kind": "Ultime", "name": "Déluge de Kikoups", "baseMult": 220, "cd": 4, "maxLv": 5, "desc": "Frénésie (220% ATQ) multi-coups."}]
     },
     {
       id: "nob_ork",
@@ -164,7 +164,7 @@
       rarity: "B",
       skill: { name: "Hachoir Énergétique", desc: "Coup massif à 160% ATQ qui réduit la DEF cible." },
       base: { hp: 850, atk: 108, def: 64, spd: 105 },
-      skills: [{"id": "active", "kind": "Active", "name": "Hachoir Énergétique", "baseMult": 160, "cd": 3, "desc": "Coup massif à 160% ATQ qui réduit la DEF cible."}, {"id": "passive", "kind": "Passive", "name": "Kikoup Affûté", "baseMult": 11, "cd": 0, "desc": "Augmente l'ATQ de mêlée à chaque escarmouche."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Hachoir Énergétique", "baseMult": 160, "cd": 3, "maxLv": 8, "desc": "Coup massif (160% ATQ) brisant la DEF."}, {"id": "passive", "kind": "Passive", "name": "Kikoup Affûté", "baseMult": 11, "cd": 0, "maxLv": 6, "desc": "+11% ATQ de mêlée par escarmouche."}, {"id": "ultimate", "kind": "Ultime", "name": "Baston Générale", "baseMult": 260, "cd": 4, "maxLv": 5, "desc": "Choc brutal (260% ATQ) sur ligne avant."}]
     },
     {
       id: "bigboss_ork",
@@ -177,7 +177,7 @@
       rarity: "P",
       skill: { name: "Hurlement WAAAGH!", desc: "Déchaîne 190% ATQ et galvanise l'escouade." },
       base: { hp: 1360, atk: 162, def: 118, spd: 109 },
-      skills: [{"id": "active", "kind": "Active", "name": "Hurlement WAAAGH!", "baseMult": 190, "cd": 4, "desc": "Déchaîne 190% ATQ et galvanise l'escouade."}, {"id": "passive", "kind": "Passive", "name": "Méga-Blindage", "baseMult": 16, "cd": 0, "desc": "Absorption lourde et contre-attaque de zone."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Hurlement WAAAGH!", "baseMult": 190, "cd": 4, "maxLv": 8, "desc": "190% ATQ et galvanise l'escouade."}, {"id": "passive", "kind": "Passive", "name": "Méga-Blindage", "baseMult": 16, "cd": 0, "maxLv": 6, "desc": "Absorption lourde et riposte."}, {"id": "ultimate", "kind": "Ultime", "name": "Écrasement Gorkamorka", "baseMult": 310, "cd": 5, "maxLv": 5, "desc": "Cataclysme (310% ATQ) + terreur."}]
     },
     {
       id: "cultiste_ch",
@@ -190,7 +190,7 @@
       rarity: "C",
       skill: { name: "Miasme Putride", desc: "Inflige 120% ATQ et affaiblit l'attaque ennemie." },
       base: { hp: 540, atk: 70, def: 52, spd: 96 },
-      skills: [{"id": "active", "kind": "Active", "name": "Miasme Putride", "baseMult": 120, "cd": 2, "desc": "Inflige 120% ATQ et affaiblit l'attaque ennemie."}, {"id": "passive", "kind": "Passive", "name": "Ferveur Corrompue", "baseMult": 8, "cd": 0, "desc": "Convertit une fraction des dégâts en régénération."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Miasme Putride", "baseMult": 120, "cd": 2, "maxLv": 8, "desc": "120% ATQ et affaiblit l'ATQ ennemie."}, {"id": "passive", "kind": "Passive", "name": "Ferveur Corrompue", "baseMult": 8, "cd": 0, "maxLv": 6, "desc": "Drain léger sur les frappes."}, {"id": "ultimate", "kind": "Ultime", "name": "Marée de Nurgle", "baseMult": 205, "cd": 4, "maxLv": 5, "desc": "Infection (205% ATQ) et ralentissement."}]
     },
     {
       id: "marine_ch",
@@ -203,7 +203,7 @@
       rarity: "B",
       skill: { name: "Lame Hérétique", desc: "Frappe corruptrice à 155% ATQ." },
       base: { hp: 760, atk: 95, def: 74, spd: 103 },
-      skills: [{"id": "active", "kind": "Active", "name": "Lame Hérétique", "baseMult": 155, "cd": 3, "desc": "Frappe corruptrice à 155% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Don des Dieux Sombres", "baseMult": 11, "cd": 0, "desc": "Augmente l'ATQ et la résistance aux effets."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Lame Hérétique", "baseMult": 155, "cd": 3, "maxLv": 8, "desc": "Frappe corruptrice à 155% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Don des Dieux Sombres", "baseMult": 11, "cd": 0, "maxLv": 6, "desc": "+11% ATQ et résistance aux effets."}, {"id": "ultimate", "kind": "Ultime", "name": "Pacte Noir", "baseMult": 250, "cd": 4, "maxLv": 5, "desc": "Déchaînement (250% ATQ) et furie."}]
     },
     {
       id: "sorcier_ch",
@@ -216,7 +216,7 @@
       rarity: "V",
       skill: { name: "Éclair Warp", desc: "Décharge psychique ignorant 35% de DEF (175% ATQ)." },
       base: { hp: 940, atk: 132, def: 90, spd: 114 },
-      skills: [{"id": "active", "kind": "Active", "name": "Éclair Warp", "baseMult": 175, "cd": 3, "desc": "Décharge psychique ignorant 35% de DEF."}, {"id": "passive", "kind": "Passive", "name": "Voile d'Ahriman", "baseMult": 12, "cd": 0, "desc": "Réduit les dégâts subis et renforce la VIT d'escouade."}]
+      skills: [{"id": "active", "kind": "Active", "name": "Éclair Warp", "baseMult": 175, "cd": 3, "maxLv": 8, "desc": "Décharge psychique ignorant 35% DEF."}, {"id": "passive", "kind": "Passive", "name": "Voile d'Ahriman", "baseMult": 12, "cd": 0, "maxLv": 6, "desc": "Réduit les dégâts subis et booste VIT."}, {"id": "ultimate", "kind": "Ultime", "name": "Tempête de Prospero", "baseMult": 285, "cd": 5, "maxLv": 5, "desc": "Onde astrale (285% ATQ) sur toute l'escouade."}]
     }
   ];
 
@@ -241,7 +241,7 @@
       squad: ["conscrit_gi"],
       battleCount: 0,
       lastSummon: null,
-      lastLog: ["Prêt pour le déploiement v0.3.0 (Compétences, Données tactiques & Arsenal)."]
+      lastLog: ["Prêt pour le déploiement v0.3.2 (Compétences 3-paliers, Données tactiques & Maîtrise)."]
     };
   }
 
