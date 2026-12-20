@@ -403,6 +403,88 @@
     };
   }
 
+
+  function ensureHeroSkillLevels(state, heroId) {
+    if (!state.skillLevels || typeof state.skillLevels !== "object") {
+      state.skillLevels = {};
+    }
+    if (!state.skillLevels[heroId]) {
+      state.skillLevels[heroId] = { active: 1, passive: 1 };
+    }
+    return state.skillLevels[heroId];
+  }
+
+  function getSkillUpgradeCost(currentLv) {
+    const lv = Math.max(1, Number(currentLv) || 1);
+    return {
+      tacticalData: lv * 35,
+      bookTier: lv >= 5 ? 2 : 1,
+      bookCount: 1
+    };
+  }
+
+  function computeSkillEffect(heroId, skillId, lv) {
+    const def = findHeroDef(heroId);
+    const skills = (def && Array.isArray(def.skills)) ? def.skills : [];
+    const sk = skills.find((s) => s.id === skillId) || skills[0] || { baseMult: 120, cd: 3, kind: "Active", name: "Compétence" };
+    const safeLv = Math.max(1, Math.min(8, Number(lv) || 1));
+    const mult = Math.round((sk.baseMult || 120) * (1 + (safeLv - 1) * 0.14));
+    const cd = sk.cd > 0 ? Math.max(1, sk.cd - Math.floor((safeLv - 1) / 3)) : 0;
+    return {
+      id: sk.id,
+      kind: sk.kind,
+      name: sk.name,
+      level: safeLv,
+      mult,
+      cd,
+      desc: sk.desc
+    };
+  }
+
+  function upgradeHeroSkill(state, heroId, skillId) {
+    const next = cloneState(state);
+    if (!next.ownedHeroes || !next.ownedHeroes[heroId]) {
+      return { ok: false, state: next, message: "Unité non recrutée." };
+    }
+    const skKey = skillId === "passive" ? "passive" : "active";
+    const map = ensureHeroSkillLevels(next, heroId);
+    const curLv = map[skKey] || 1;
+    if (curLv >= 8) {
+      return { ok: false, state: next, message: "Compétence au niveau maximum (8/8)." };
+    }
+    const cost = getSkillUpgradeCost(curLv);
+    const td = next.tacticalData || 0;
+    const books = next.books || {};
+    const bookCnt = books[cost.bookTier] || 0;
+    if (td < cost.tacticalData) {
+      return { ok: false, state: next, message: `Données tactiques insuffisantes (${cost.tacticalData} requis).` };
+    }
+    if (bookCnt < cost.bookCount) {
+      return { ok: false, state: next, message: `Livre +${cost.bookTier} manquant.` };
+    }
+    next.tacticalData = td - cost.tacticalData;
+    next.books[cost.bookTier] = bookCnt - cost.bookCount;
+    map[skKey] = curLv + 1;
+    const def = findHeroDef(heroId);
+    const eff = computeSkillEffect(heroId, skKey, map[skKey]);
+    const msg = `[Instruction] ${def ? def.name : heroId} — ${eff.name} (${eff.kind}) Niv.${eff.level} (${eff.mult}%).`;
+    pushLog(next, msg);
+    return { ok: true, state: next, message: msg };
+  }
+
+  function synthesizeTacticalData(state, amount = 60) {
+    const next = cloneState(state);
+    const adamCost = 30;
+    if ((next.adamantium || 0) < adamCost) {
+      return { ok: false, state: next, message: "Adamantium insuffisant (30 requis)." };
+    }
+    next.adamantium -= adamCost;
+    next.tacticalData = (next.tacticalData || 0) + amount;
+    const msg = `[Codex] +${amount} Données tactiques synthétisées (-${adamCost} Adamantium).`;
+    pushLog(next, msg);
+    return { ok: true, state: next, message: msg };
+  }
+
   function getHeroEffectiveStats(heroId, inst) {
     const def = findHeroDef(heroId);
     if (!def) return { hp: 0, atk: 0, def: 0, spd: 0 };
@@ -427,6 +509,11 @@
     ensureHeroSlots,
     equipGearItem,
     unequipGearItem,
-    upgradeInventoryGear
+    upgradeInventoryGear,
+    ensureHeroSkillLevels,
+    getSkillUpgradeCost,
+    computeSkillEffect,
+    upgradeHeroSkill,
+    synthesizeTacticalData
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.2.5";
-  const CACHE_VERSION = "codex-40k-v0.2.5";
-  const STORAGE_KEY = "codex_40k_state_v025";
+  const APP_VERSION = "v0.3.0";
+  const CACHE_VERSION = "codex-40k-v0.3.0";
+  const STORAGE_KEY = "codex_40k_state_v030";
   const {
     FACTIONS,
     CLANS,
@@ -30,7 +30,12 @@
     ensureHeroSlots,
     equipGearItem,
     unequipGearItem,
-    upgradeInventoryGear
+    upgradeInventoryGear,
+    ensureHeroSkillLevels,
+    getSkillUpgradeCost,
+    computeSkillEffect,
+    upgradeHeroSkill,
+    synthesizeTacticalData
   } = root.GameEngine;
   const { runAllTests } = root.UnitTests;
 
@@ -63,7 +68,9 @@
           shards: Object.assign({}, base.shards, parsed.shards || {}),
           ownedHeroes: Object.assign({}, base.ownedHeroes, parsed.ownedHeroes || {}),
           squad: Array.isArray(parsed.squad) ? parsed.squad : base.squad,
-          gearInventory: Array.isArray(parsed.gearInventory) && parsed.gearInventory.length > 0 ? parsed.gearInventory : undefined
+          gearInventory: Array.isArray(parsed.gearInventory) && parsed.gearInventory.length > 0 ? parsed.gearInventory : undefined,
+          tacticalData: typeof parsed.tacticalData === "number" ? parsed.tacticalData : base.tacticalData,
+          skillLevels: parsed.skillLevels && typeof parsed.skillLevels === "object" ? parsed.skillLevels : base.skillLevels
         });
       }
     } catch (_) {}
@@ -104,7 +111,8 @@
       <div class="top-pill">${icons.adam}<span>${state.adamantium} Adam.</span></div>
       <div class="top-subbar">
         <div class="subbar-group">
-          <span class="mini-tag">Livres +1(${state.books[1] || 0}) +2(${state.books[2] || 0}) +3(${state.books[3] || 0})</span>
+          <span class="mini-tag">Données(${state.tacticalData || 0})</span>
+          <span class="mini-tag">Livres +1(${state.books[1] || 0}) +2(${state.books[2] || 0})</span>
           <span class="mini-tag">Cendre(${state.shards.C || 0}) Blindé(${state.shards.B || 0}) Vétéran(${state.shards.V || 0}) Primordial(${state.shards.P || 0})</span>
         </div>
         <button type="button" id="btn-reset" class="reset-btn">Reset</button>
@@ -124,7 +132,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.2.5)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.3.0)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -500,43 +508,139 @@
     `;
   }
 
+  let instructionSelectedHeroId = null;
+
   function renderInstructionTab(container) {
-    const rows = Object.keys(state.ownedHeroes).map((heroId) => {
-      const def = findHeroDef(heroId);
-      const inst = state.ownedHeroes[heroId];
-      const tierLabel = SKILL_TIERS[inst.skillTier] || SKILL_TIERS[0];
+    const ownedIds = Object.keys(state.ownedHeroes || {});
+    if (ownedIds.length === 0) {
+      container.innerHTML = `<div class="card"><h2>Instruction</h2><p class="muted">Aucune unité recrutée.</p></div>`;
+      return;
+    }
+
+    if (!instructionSelectedHeroId || !state.ownedHeroes[instructionSelectedHeroId]) {
+      instructionSelectedHeroId = (state.squad && state.squad[0] && state.ownedHeroes[state.squad[0]])
+        ? state.squad[0]
+        : ownedIds[0];
+    }
+
+    const activeId = instructionSelectedHeroId;
+    const def = findHeroDef(activeId);
+    const inst = state.ownedHeroes[activeId];
+    const skMap = ensureHeroSkillLevels(state, activeId);
+    const activeEff = computeSkillEffect(activeId, "active", skMap.active || 1);
+    const passiveEff = computeSkillEffect(activeId, "passive", skMap.passive || 1);
+    const activeCost = getSkillUpgradeCost(skMap.active || 1);
+    const passiveCost = getSkillUpgradeCost(skMap.passive || 1);
+    const td = state.tacticalData || 0;
+
+    const stripHtml = ownedIds.map((hid) => {
+      const hDef = findHeroDef(hid);
+      const isSel = hid === activeId;
       return `
-        <div class="hero-row">
-          <div class="hero-left">
-            <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "IN")}</div>
-            <div class="hero-meta">
-              <strong>${def ? def.name : heroId}</strong>
-              <div class="muted">Palier actuel : ${tierLabel}</div>
-            </div>
+        <button type="button" class="rsl-roster-item rarity-${hDef ? hDef.rarity : "C"} ${isSel ? "is-selected" : ""}" data-inst-hero="${hid}">
+          <div class="rsl-roster-art">${renderHeroArt(hDef, "IN")}</div>
+          <div class="rsl-roster-meta">
+            <span class="rsl-roster-name">${hDef ? hDef.name.split(" ")[0] : hid}</span>
+            <span class="rsl-roster-sub">A${(state.skillLevels && state.skillLevels[hid] && state.skillLevels[hid].active) || 1}/P${(state.skillLevels && state.skillLevels[hid] && state.skillLevels[hid].passive) || 1}</span>
           </div>
-          <button type="button" class="btn btn-sm" data-book="${heroId}" ${(state.books[1] || 0) <= 0 || inst.skillTier >= SKILL_TIERS.length - 1 ? "disabled" : ""}>
-            Livre +1
-          </button>
-        </div>
+        </button>
       `;
     }).join("");
 
+    const canUpActive = (skMap.active || 1) < 8 && td >= activeCost.tacticalData && (state.books[activeCost.bookTier] || 0) >= activeCost.bookCount;
+    const canUpPassive = (skMap.passive || 1) < 8 && td >= passiveCost.tacticalData && (state.books[passiveCost.bookTier] || 0) >= passiveCost.bookCount;
+
     container.innerHTML = `
       <div class="card">
-        <h2>Instruction &amp; Données tactiques</h2>
-        <p class="muted">Faites progresser les compétences de Base vers Absolu.</p>
-        ${rows}
+        <div class="card-header-row">
+          <h2>Instruction &amp; Données tactiques</h2>
+          <span class="badge badge-faction">${td} Données</span>
+        </div>
+
+        <div class="rsl-roster-strip" role="tablist" aria-label="Champion à instruire">
+          ${stripHtml}
+        </div>
+
+        <div class="inst-hero-header">
+          <div class="portrait-box rarity-${def ? def.rarity : "C"}">${renderHeroArt(def, "IN")}</div>
+          <div>
+            <strong>${def ? def.name : activeId}</strong> <span class="badge rarity-badge-${def ? def.rarity : "C"}">${def ? def.rarity : "C"}</span>
+            <div class="muted">Livres +1: ${state.books[1] || 0} · Livres +2: ${state.books[2] || 0} · Adamantium: ${state.adamantium || 0}</div>
+          </div>
+        </div>
+
+        <div class="skill-card">
+          <div class="card-header-row">
+            <div>
+              <span class="badge badge-faction">ACTIVE</span>
+              <strong>${activeEff.name}</strong>
+              <span class="badge">Niv. ${activeEff.level}/8</span>
+            </div>
+            <span class="muted">CD ${activeEff.cd}t · ${activeEff.mult}%</span>
+          </div>
+          <p class="muted">${activeEff.desc}</p>
+          <div class="skill-card-footer">
+            <span class="muted">Coût : ${activeCost.tacticalData} Données + 1 Livre +${activeCost.bookTier}</span>
+            <button type="button" class="btn btn-sm btn-primary" data-up-skill="active" ${canUpActive ? "" : "disabled"}>Améliorer</button>
+          </div>
+        </div>
+
+        <div class="skill-card">
+          <div class="card-header-row">
+            <div>
+              <span class="badge">PASSIVE</span>
+              <strong>${passiveEff.name}</strong>
+              <span class="badge">Niv. ${passiveEff.level}/8</span>
+            </div>
+            <span class="muted">Bonus ${passiveEff.mult}%</span>
+          </div>
+          <p class="muted">${passiveEff.desc}</p>
+          <div class="skill-card-footer">
+            <span class="muted">Coût : ${passiveCost.tacticalData} Données + 1 Livre +${passiveCost.bookTier}</span>
+            <button type="button" class="btn btn-sm btn-primary" data-up-skill="passive" ${canUpPassive ? "" : "disabled"}>Améliorer</button>
+          </div>
+        </div>
+
+        <div class="gear-upgrade-box">
+          <div>
+            <strong>Synthèse de Données tactiques</strong>
+            <div class="muted">Convertit 30 Adamantium en +60 Données tactiques</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-synth-td" ${(state.adamantium || 0) < 30 ? "disabled" : ""}>Synthétiser</button>
+        </div>
       </div>
     `;
 
-    container.querySelectorAll("[data-book]").forEach((btn) => {
+    container.querySelectorAll("[data-inst-hero]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const out = applyBook(state, btn.getAttribute("data-book"), 1);
-        state = out.state;
-        saveState();
+        instructionSelectedHeroId = btn.getAttribute("data-inst-hero");
         render();
       });
     });
+
+    container.querySelectorAll("[data-up-skill]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const skId = btn.getAttribute("data-up-skill");
+        const out = upgradeHeroSkill(state, activeId, skId);
+        if (out.ok) {
+          state = out.state;
+          saveState();
+          render();
+        }
+      });
+    });
+
+    const synthBtn = document.getElementById("btn-synth-td");
+    if (synthBtn) {
+      synthBtn.addEventListener("click", () => {
+        const out = synthesizeTacticalData(state, 60);
+        if (out.ok) {
+          state = out.state;
+          saveState();
+          render();
+        }
+      });
+    }
   }
 
   function renderSummonResultModal() {
@@ -625,10 +729,14 @@
 
           <div class="modal-skill-box">
             <div class="card-header-row">
-              <strong>Compétence : ${def.skill ? def.skill.name : "Technique"}</strong>
-              <span class="badge badge-faction">${tierLabel}</span>
+              <strong>Active : ${computeSkillEffect(def.id, "active", (state.skillLevels && state.skillLevels[def.id] && state.skillLevels[def.id].active) || 1).name}</strong>
+              <span class="badge badge-faction">Niv. ${(state.skillLevels && state.skillLevels[def.id] && state.skillLevels[def.id].active) || 1}/8</span>
             </div>
             <div class="muted">${def.skill ? def.skill.desc : ""}</div>
+            <div class="card-header-row" style="margin-top:8px;">
+              <strong>Passive : ${computeSkillEffect(def.id, "passive", (state.skillLevels && state.skillLevels[def.id] && state.skillLevels[def.id].passive) || 1).name}</strong>
+              <span class="badge">Niv. ${(state.skillLevels && state.skillLevels[def.id] && state.skillLevels[def.id].passive) || 1}/8</span>
+            </div>
           </div>
 
           <button type="button" id="btn-close-modal" class="btn btn-primary">Fermer la fiche</button>

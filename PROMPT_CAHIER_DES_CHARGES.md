@@ -1,6 +1,6 @@
-# Prompt de génération — Cahier des charges technique et fonctionnel (Codex Tactics 40K — v0.1.10)
+# Prompt de génération — Cahier des charges technique et fonctionnel (Codex Tactics 40K — v0.3.0)
 
-> **Instruction d'utilisation pour l'outil IA :** Injecte l'intégralité de ce document comme prompt système ou prompt principal afin de produire d'abord le **Cahier des Charges Technique et Fonctionnel (CCTF)** complet, puis de régénérer une application PWA **strictement identique** à la version `0.1.10` (`codex-40k-pwa-v0.1.10.zip`).
+> **Instruction d'utilisation pour l'outil IA :** Injecte l'intégralité de ce document comme prompt système ou prompt principal afin de produire d'abord le **Cahier des Charges Technique et Fonctionnel (CCTF)** complet, puis de régénérer une application PWA **strictement identique** à la version `0.1.10` (`codex-40k-pwa-v0.3.0.zip`).
 
 ---
 
@@ -12,15 +12,15 @@ Tu es un architecte logiciel et game designer senior. À partir des spécificati
 
 ---
 
-## 2. Identité de l'application & constantes de version (`v0.1.10`)
+## 2. Identité de l'application & constantes de version (`v0.3.0`)
 
 * **Nom complet de l'application :** `Codex Tactics 40K`
 * **Nom court (`short_name`) :** `Codex 40K`
-* **Description manifeste :** `PWA tactique 4v4 inspirée de l'univers 40K (v0.1.10)`
-* **Titre HTML (`<title>`) :** `Codex Tactics 40K — v0.1.10`
+* **Description manifeste :** `PWA tactique 4v4 inspirée de l'univers 40K (v0.3.0)`
+* **Titre HTML (`<title>`) :** `Codex Tactics 40K — v0.3.0`
 * **Clé `localStorage` (`STORAGE_KEY`) :** `codex_40k_state_v0110`
-* **Nom du cache Service Worker (`CACHE_NAME`) :** `codex-40k-v0.1.10`
-* **Bannière de tests unitaires :** `Tests unitaires : 8/8 validés (v0.1.10)`
+* **Nom du cache Service Worker (`CACHE_NAME`) :** `codex-40k-v0.3.0`
+* **Bannière de tests unitaires :** `Tests unitaires : 8/8 validés (v0.3.0)`
 * **Orientation & affichage PWA :** `display: "standalone"`, `orientation: "portrait"`, `start_url: "./"`, `background_color: "#0b0e14"`, `theme_color: "#0b0e14"`.
 
 ---
@@ -59,7 +59,7 @@ L'application est une PWA vanilla JavaScript/HTML5/CSS3 sans dépendance externe
   * Tag des livres : `Livres +1(${state.books[1] || 0}) +2(${state.books[2] || 0}) +3(${state.books[3] || 0})`.
   * Tag des éclats : `Cendre(${state.shards.C || 0}) Blindé(${state.shards.B || 0}) Vétéran(${state.shards.V || 0}) Primordial(${state.shards.P || 0})`.
   * Bouton `Reset` (`#btn-reset`) : réinitialise l'état via `createInitialState()`, remet `inspectedHeroId = null`, sauvegarde dans `localStorage` et relance `render()`.
-* Bannière de tests : exécute `runAllTests()` au chargement et affiche `Tests unitaires : 8/8 validés (v0.1.10)` en vert (`.test-banner.ok`) ou l'erreur en rouge (`.test-banner.fail`).
+* Bannière de tests : exécute `runAllTests()` au chargement et affiche `Tests unitaires : 8/8 validés (v0.3.0)` en vert (`.test-banner.ok`) ou l'erreur en rouge (`.test-banner.fail`).
 
 ### 4.2 Factions, clans, raretés et gains de doublons
 * **Factions (`FACTIONS`) :**
@@ -199,3 +199,13 @@ Conserver exactement ces 12 personnages avec leurs `id`, `name`, `sigil`, `facti
 * `assets/imperium/intercessor_sm.png` — Intercessor Tactique (`intercessor_sm`)
 * `assets/imperium/chapelain_sm.png` — Chapelain Interragis (`chapelain_sm`)
 * `assets/imperium/capitaine_sm.png` — Capitaine Primaris (`capitaine_sm`)
+
+
+---
+
+## 7. Spécifications v0.3.0 — Compétences & Données tactiques
+
+* **Catalogue des compétences (`hero.skills`) :** chaque personnage dispose d'une compétence **Active** (multiplicateur de base, cooldown en tours, description) et d'une compétence **Passive** (bonus de soutien / résilience, niveau 1 à 8).
+* **Données tactiques (`state.tacticalData`) :** ressource dédiée à l'instruction (initialisée à `120`), affichée dans la sous-barre supérieure et convertible depuis l'Adamantium (`30 Adamantium -> +60 Données tactiques` via `synthesizeTacticalData`).
+* **Amélioration des compétences (`upgradeHeroSkill`) :** consomme des Données tactiques (`lv * 35`) et un Livre d'instruction (`+1` jusqu'au niveau 4, `+2` à partir du niveau 5), avec montée du multiplicateur (`+14%` par niveau) et journalisation dans `lastLog`.
+* **Clés v0.3.0 :** cache `codex-40k-v0.3.0`, stockage `codex_40k_state_v030`.
