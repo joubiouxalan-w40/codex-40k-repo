@@ -671,9 +671,10 @@
       chosenSkill = (actor.skills || []).find((s) => s.id === skillId && (actor.skillCds[s.id] || 0) <= 0)
         || actor.skills[0];
     } else {
-      // IA adverse : cible aléatoire, compétence la plus efficace disponible
+      // IA v0.4.1 : cible l'allié avec le moins de PV, compétence la plus efficace disponible
       const aliveAllies = combat.units.filter((u) => u.side === "ally" && u.alive);
-      chosenTarget = aliveAllies[Math.floor(Math.max(0, Math.min(0.999999, rngFn())) * aliveAllies.length)];
+      aliveAllies.sort((a, b) => (a.hp - b.hp) || (a.maxHp - b.maxHp));
+      chosenTarget = aliveAllies[0];
       chosenSkill = pickEnemyBestSkill(actor);
     }
 

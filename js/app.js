@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.4.0";
-  const CACHE_VERSION = "codex-40k-v0.4.0";
-  const STORAGE_KEY = "codex_40k_state_v040";
+  const APP_VERSION = "v0.4.1";
+  const CACHE_VERSION = "codex-40k-v0.4.1";
+  const STORAGE_KEY = "codex_40k_state_v041";
   const {
     FACTIONS,
     CLANS,
@@ -137,7 +137,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.0)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.1)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -171,20 +171,24 @@
       combatSelectedTargetUid = firstAlive ? firstAlive.uid : null;
     }
 
-    const unitRow = (u, selectable) => {
+    const unitCard = (u, selectable) => {
+      const def = findHeroDef(u.heroId);
       const hpPct = Math.round((u.hp / Math.max(1, u.maxHp)) * 100);
       const gPct = Math.min(100, Math.round(u.gauge));
       const isAct = activeUnit && activeUnit.uid === u.uid;
       const isSel = selectable && combatSelectedTargetUid === u.uid;
       return `
         <div class="combat-unit ${u.alive ? "" : "is-ko"} ${isAct ? "is-active-turn" : ""} ${isSel ? "is-selected-target" : ""}" ${selectable && u.alive ? `data-combat-target="${u.uid}"` : ""}>
-          <div class="card-header-row" style="margin-bottom:3px;">
-            <strong>${u.name} <span class="badge rarity-badge-${u.rarity}">${u.rarity}</span></strong>
-            <span class="muted">VIT ${u.spd} · ATB ${gPct}%</span>
+          <div class="combat-unit-top">
+            <div class="combat-portrait rarity-${u.rarity}">${renderHeroArt(def, u.sigil)}</div>
+            <div class="combat-unit-info">
+              <div class="combat-unit-name">${u.name}</div>
+              <div class="muted">${u.faction} · <span class="badge rarity-badge-${u.rarity}">${u.rarity}</span> · VIT ${u.spd}</div>
+              <div class="combat-bar"><div class="combat-bar-hp" style="width:${hpPct}%"></div></div>
+              <div class="combat-bar"><div class="combat-bar-atb" style="width:${gPct}%"></div></div>
+              <div class="muted">PV ${u.hp}/${u.maxHp} ${u.alive ? "" : "· K.O."}</div>
+            </div>
           </div>
-          <div class="combat-bar"><div class="combat-bar-hp" style="width:${hpPct}%"></div></div>
-          <div class="combat-bar"><div class="combat-bar-atb" style="width:${gPct}%"></div></div>
-          <div class="muted" style="margin-top:2px;">PV ${u.hp}/${u.maxHp} ${u.alive ? "" : "· K.O."}</div>
         </div>
       `;
     };
@@ -192,22 +196,34 @@
     let controlsHtml = "";
     if (activeCombat.status === "ongoing" && activeUnit) {
       if (activeUnit.side === "ally") {
-        const skBtns = (activeUnit.skills || []).filter((s) => s.kind !== "Passive").map((s) => {
+        const usableSkills = (activeUnit.skills || []).filter((s) => s.kind !== "Passive");
+        const selectedSkillObj = usableSkills.find((s) => s.id === combatSelectedSkillId) || usableSkills[0];
+        if (selectedSkillObj) combatSelectedSkillId = selectedSkillObj.id;
+
+        const skBtns = usableSkills.map((s) => {
           const cd = activeUnit.skillCds[s.id] || 0;
           const isSel = combatSelectedSkillId === s.id;
           return `<button type="button" class="btn btn-sm ${isSel ? "btn-primary" : ""}" data-combat-skill="${s.id}" ${cd > 0 ? "disabled" : ""}>${s.name}${cd > 0 ? ` (CD ${cd})` : ""}</button>`;
         }).join("");
+
+        const skillDescList = (activeUnit.skills || []).map((s) => {
+          const cd = activeUnit.skillCds[s.id] || 0;
+          return `<div class="combat-skill-desc-item"><strong>${s.name}</strong> <span class="badge">${s.kind}</span>${cd > 0 ? ` <span class="muted">(CD ${cd}t)</span>` : ""} : <span class="muted">${s.desc || ""}</span></div>`;
+        }).join("");
+
         controlsHtml = `
           <div class="combat-controls">
-            <div class="muted">Tour de <strong>${activeUnit.name}</strong> — choisissez une cible ennemie et une compétence :</div>
+            <div class="muted">Tour de <strong>${activeUnit.name}</strong> — sélectionnez une cible à droite et une compétence :</div>
             <div class="faction-filter-bar">${skBtns}</div>
+            <div class="combat-skill-box">${skillDescList}</div>
             <button type="button" id="btn-combat-exec" class="btn btn-primary">Exécuter l'action</button>
           </div>
         `;
       } else {
+        const lowestAlly = allies.filter((a) => a.alive).sort((a, b) => (a.hp - b.hp) || (a.maxHp - b.maxHp))[0];
         controlsHtml = `
           <div class="combat-controls">
-            <div class="muted">Tour ennemi : <strong>${activeUnit.name}</strong> (cible aléatoire + meilleure compétence).</div>
+            <div class="muted">Tour ennemi : <strong>${activeUnit.name}</strong> attaque automatiquement la cible la moins PV (${lowestAlly ? lowestAlly.name : "—"}).</div>
             <button type="button" id="btn-combat-exec" class="btn btn-primary">Résoudre le tour ennemi</button>
           </div>
         `;
@@ -229,10 +245,16 @@
           <h2>Combat Tactique 4v2 — Tour ${activeCombat.turn}</h2>
           <button type="button" id="btn-quit-combat" class="btn btn-sm">Quitter</button>
         </div>
-        <div class="muted" style="margin-bottom:4px;">Adversaires (cliquez pour cibler)</div>
-        ${enemies.map((u) => unitRow(u, true)).join("")}
-        <div class="muted" style="margin:8px 0 4px;">Alliés</div>
-        ${allies.map((u) => unitRow(u, false)).join("")}
+        <div class="combat-arena">
+          <div class="combat-col">
+            <div class="muted combat-col-title">Alliés (Gauche)</div>
+            ${allies.map((u) => unitCard(u, false)).join("")}
+          </div>
+          <div class="combat-col">
+            <div class="muted combat-col-title">Adversaires (Droite · cibler)</div>
+            ${enemies.map((u) => unitCard(u, true)).join("")}
+          </div>
+        </div>
         ${controlsHtml}
         <div class="log-box" style="margin-top:8px;">${logHtml}</div>
       </div>
@@ -382,6 +404,14 @@
     if (execBtn) {
       execBtn.addEventListener("click", () => {
         activeCombat = executeCombatAction(activeCombat, state, combatSelectedTargetUid, combatSelectedSkillId);
+        // Si l'adversaire suivant est prêt, enchaîner automatiquement l'IA (cible la moins PV)
+        let guard = 0;
+        while (activeCombat && activeCombat.status === "ongoing" && guard < 4) {
+          const cur = activeCombat.units.find((u) => u.uid === activeCombat.activeUnitUid);
+          if (!cur || cur.side !== "enemy") break;
+          activeCombat = executeCombatAction(activeCombat, state, null, null);
+          guard++;
+        }
         render();
       });
     }
@@ -931,7 +961,7 @@
          </div>`
       : "";
 
-    const factionBtnsHtml = ["ALL", "GI", "SM", "OR", "CH"].map((code) => {
+    const factionBtnsHtml = ["ALL", "GI", "SM", "OR", "CH", "TY", "NE", "EL", "DE"].map((code) => {
       const label = code === "ALL" ? "Toutes factions" : code;
       return `<button type="button" class="btn btn-sm ${factionFilter === code ? "btn-active" : ""}" data-filter-faction="${code}">${label}</button>`;
     }).join("");
@@ -1103,11 +1133,23 @@
     }
   }
 
-  function renderHeroArt(heroDef, fallbackSigil) {
-    if (heroDef && heroDef.portrait) {
-      return `<img class="hero-portrait-img" src="${heroDef.portrait.startsWith('./') || heroDef.portrait.startsWith('assets/') ? (heroDef.portrait.startsWith('./') ? heroDef.portrait : './' + heroDef.portrait) : heroDef.portrait}" alt="${heroDef.name || ""}" loading="lazy">`;
+  function getHeroInitials(heroDef, fallbackSigil) {
+    if (heroDef && heroDef.name) {
+      const parts = heroDef.name.replace(/[^\p{L}\s-]/gu, " ").trim().split(/[\s-]+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     }
-    return heroDef ? heroDef.sigil : (fallbackSigil || "UN");
+    return (heroDef && heroDef.sigil) ? heroDef.sigil.slice(0, 2).toUpperCase() : (fallbackSigil || "UN");
+  }
+
+  function renderHeroArt(heroDef, fallbackSigil) {
+    if (heroDef && heroDef.portrait && String(heroDef.portrait).trim() !== "") {
+      const src = heroDef.portrait.startsWith("./") || heroDef.portrait.startsWith("assets/")
+        ? (heroDef.portrait.startsWith("./") ? heroDef.portrait : "./" + heroDef.portrait)
+        : heroDef.portrait;
+      return `<img class="hero-portrait-img" src="${src}" alt="${heroDef.name || ""}" loading="lazy" onerror="this.outerHTML='<span class=\'hero-initials\'>${getHeroInitials(heroDef, fallbackSigil)}</span>'">`;
+    }
+    return `<span class="hero-initials">${getHeroInitials(heroDef, fallbackSigil)}</span>`;
   }
 
   function render() {

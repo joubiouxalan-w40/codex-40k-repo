@@ -777,7 +777,7 @@ html, body {
   display: block;
 }
 
-/* Arsenal style Raid: Shadow Legends (v0.4.0) */
+/* Arsenal style Raid: Shadow Legends (v0.4.1) */
 .rsl-roster-strip {
   display: flex;
   gap: 7px;
@@ -1149,7 +1149,7 @@ button.rsl-slot {
   margin-top: 6px;
 }
 
-/* Combat v0.4.0 & Rareté Mythique (M) */
+/* Combat v0.4.1 & Rareté Mythique (M) */
 .combat-unit {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1194,4 +1194,67 @@ button.rsl-slot {
   color: #ff9c9c;
   border-color: rgba(255, 77, 77, 0.7);
   background: rgba(255, 77, 77, 0.16);
+}
+
+/* Combat Arena v0.4.1 : Alliés à gauche, Adversaires à droite */
+.combat-arena {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.combat-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.combat-col-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+.combat-unit-top {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.combat-portrait {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #0f141f;
+}
+.combat-unit-info {
+  min-width: 0;
+  flex: 1;
+}
+.combat-unit-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.combat-skill-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.73rem;
+}
+.hero-initials {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
 }
