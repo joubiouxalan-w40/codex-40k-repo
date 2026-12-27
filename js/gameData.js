@@ -17,18 +17,29 @@
   };
 
   const RARITY_LABELS = {
-    C: "Commun (C)",
-    B: "Blindé / Rare (B)",
-    V: "Vétéran / Épique (V)",
-    P: "Primordial / Légendaire (P)"
+    C: "Commun (Troupes)",
+    B: "Rare (Soutien)",
+    V: "Épique (Élite)",
+    P: "Légendaire (QG)",
+    M: "Mythique (Champion nommé)"
   };
 
   const DUPLICATE_ADAMANTIUM_BY_RARITY = {
     C: 20,
     B: 45,
     V: 90,
-    P: 160
+    P: 160,
+    M: 320
   };
+
+  // Taux officiels demandés : 1% Mythique / 9% Légendaire / 10% Épique / 20% Rare / 60% Commun
+  const SUMMON_RATES_V040 = [
+    { rarity: "M", pct: 1 },
+    { rarity: "P", pct: 9 },
+    { rarity: "V", pct: 10 },
+    { rarity: "B", pct: 20 },
+    { rarity: "C", pct: 60 }
+  ];
 
   const SHARD_CONFIG = {
     C: {
@@ -218,6 +229,14 @@
       base: { hp: 940, atk: 132, def: 90, spd: 114 },
       skills: [{"id": "active", "kind": "Active", "name": "Éclair Warp", "baseMult": 175, "cd": 3, "maxLv": 8, "desc": "Décharge psychique ignorant 35% DEF."}, {"id": "passive", "kind": "Passive", "name": "Voile d'Ahriman", "baseMult": 12, "cd": 0, "maxLv": 6, "desc": "Réduit les dégâts subis et booste VIT."}, {"id": "ultimate", "kind": "Ultime", "name": "Tempête de Prospero", "baseMult": 285, "cd": 5, "maxLv": 5, "desc": "Onde astrale (285% ATQ) sur toute l'escouade."}]
     }
+,
+    {"id": "guilliman_sm", "portrait": "./assets/imperium/capitaine_sm.png", "name": "Roboute Guilliman", "sigil": "RG", "faction": "SM", "clan": "ULTRAMAR", "race": "Primarque", "unitType": "Champion nommé", "rarity": "M", "skill": {"name": "Épée de l'Empereur", "desc": "Frappe solaire mythique à 240% ATQ."}, "base": {"hp": 1680, "atk": 205, "def": 165, "spd": 124}, "skills": [{"id": "active", "kind": "Active", "name": "Épée de l'Empereur", "baseMult": 210, "cd": 2, "maxLv": 8, "desc": "Frappe solaire infligeant 210% ATQ."}, {"id": "passive", "kind": "Passive", "name": "Auteur du Codex", "baseMult": 18, "cd": 0, "maxLv": 6, "desc": "+18% ATQ & DEF à l'escouade."}, {"id": "ultimate", "kind": "Ultime", "name": "Armure du Destin", "baseMult": 340, "cd": 4, "maxLv": 5, "desc": "Jugement impérial (340% ATQ) + bouclier."}]},
+    {"id": "ghazghkull_ork", "portrait": "./assets/imperium/bigboss_ork.png", "name": "Ghazghkull Thraka", "sigil": "GT", "faction": "OR", "clan": "GOFFS", "race": "Ork", "unitType": "Champion nommé", "rarity": "M", "skill": {"name": "Pince de Gork", "desc": "Impact titanesque à 230% ATQ."}, "base": {"hp": 1820, "atk": 215, "def": 152, "spd": 116}, "skills": [{"id": "active", "kind": "Active", "name": "Pince de Gork", "baseMult": 220, "cd": 2, "maxLv": 8, "desc": "Broie la cible (220% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Prophète de la WAAAGH!", "baseMult": 18, "cd": 0, "maxLv": 6, "desc": "Furie croissante en mêlée."}, {"id": "ultimate", "kind": "Ultime", "name": "Grande WAAAGH!", "baseMult": 350, "cd": 4, "maxLv": 5, "desc": "Cataclysme vert (350% ATQ)."}]},
+    {"id": "abaddon_ch", "portrait": "./assets/imperium/sorcier_ch.png", "name": "Abaddon le Fléau", "sigil": "AF", "faction": "CH", "clan": "DEATH_GUARD", "race": "Astartes Renégat", "unitType": "Champion nommé", "rarity": "M", "skill": {"name": "Drach'nyen", "desc": "Déchirure du Warp à 235% ATQ."}, "base": {"hp": 1720, "atk": 218, "def": 158, "spd": 120}, "skills": [{"id": "active", "kind": "Active", "name": "Drach'nyen", "baseMult": 215, "cd": 2, "maxLv": 8, "desc": "Entaille démoniaque (215% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Marque du Chaos Universel", "baseMult": 17, "cd": 0, "maxLv": 6, "desc": "Résilience impie et drain."}, {"id": "ultimate", "kind": "Ultime", "name": "Croisade Noire", "baseMult": 345, "cd": 4, "maxLv": 5, "desc": "Exécution Warp (345% ATQ)."}]},
+    {"id": "leman_russ_gi", "portrait": "./assets/imperium/kasrkin_gi.png", "name": "Char Leman Russ", "sigil": "LR", "faction": "GI", "clan": "CADIA", "race": "Véhicule", "unitType": "Soutien", "rarity": "B", "skill": {"name": "Obusier de Bataille", "desc": "Tir lourd d'artillerie à 165% ATQ."}, "base": {"hp": 960, "atk": 112, "def": 102, "spd": 90}, "skills": [{"id": "active", "kind": "Active", "name": "Obusier de Bataille", "baseMult": 165, "cd": 2, "maxLv": 8, "desc": "Impact blindé (165% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Blindage Frontal", "baseMult": 12, "cd": 0, "maxLv": 6, "desc": "-12% dégâts reçus."}, {"id": "ultimate", "kind": "Ultime", "name": "Barrage Demolisher", "baseMult": 255, "cd": 4, "maxLv": 5, "desc": "Salve de siège (255% ATQ)."}]},
+    {"id": "dreadnought_sm", "portrait": "./assets/imperium/intercessor_sm.png", "name": "Dreadnought Redemptor", "sigil": "DR", "faction": "SM", "clan": "ULTRAMAR", "race": "Véhicule", "unitType": "Élite", "rarity": "V", "skill": {"name": "Canon Plasma Lourd", "desc": "Tir surchargé à 185% ATQ."}, "base": {"hp": 1180, "atk": 138, "def": 118, "spd": 95}, "skills": [{"id": "active", "kind": "Active", "name": "Canon Plasma Lourd", "baseMult": 185, "cd": 2, "maxLv": 8, "desc": "Surcharge plasma (185% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Sarcophage de Céramite", "baseMult": 14, "cd": 0, "maxLv": 6, "desc": "Réduit les coups critiques subis."}, {"id": "ultimate", "kind": "Ultime", "name": "Poing Redemptor", "baseMult": 275, "cd": 4, "maxLv": 5, "desc": "Écrasement lourd (275% ATQ)."}]},
+    {"id": "deff_dread_ork", "portrait": "./assets/imperium/nob_ork.png", "name": "Boît'kitu / Deff Dread", "sigil": "DD", "faction": "OR", "clan": "GOFFS", "race": "Véhicule", "unitType": "Soutien", "rarity": "B", "skill": {"name": "Pinces & Karbonizator", "desc": "Assaut mécanisé à 158% ATQ."}, "base": {"hp": 940, "atk": 108, "def": 88, "spd": 94}, "skills": [{"id": "active", "kind": "Active", "name": "Pinces & Karbonizator", "baseMult": 158, "cd": 2, "maxLv": 8, "desc": "Mêlée incendiaire (158% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Plaques Rivetées", "baseMult": 10, "cd": 0, "maxLv": 6, "desc": "Robustesse ork accrue."}, {"id": "ultimate", "kind": "Ultime", "name": "Broyage Brutal", "baseMult": 245, "cd": 4, "maxLv": 5, "desc": "Double coup massif (245% ATQ)."}]},
+    {"id": "helbrute_ch", "portrait": "./assets/imperium/marine_ch.png", "name": "Métabrutus du Chaos", "sigil": "MB", "faction": "CH", "clan": "DEATH_GUARD", "race": "Véhicule", "unitType": "Élite", "rarity": "V", "skill": {"name": "Fléau Énergétique", "desc": "Frappe folle à 180% ATQ."}, "base": {"hp": 1120, "atk": 140, "def": 102, "spd": 97}, "skills": [{"id": "active", "kind": "Active", "name": "Fléau Énergétique", "baseMult": 180, "cd": 2, "maxLv": 8, "desc": "Tourbillon de chaos (180% ATQ)."}, {"id": "passive", "kind": "Passive", "name": "Frénésie Folle", "baseMult": 13, "cd": 0, "maxLv": 6, "desc": "Riposte en cas de coup critique."}, {"id": "ultimate", "kind": "Ultime", "name": "Hurlement du Sarcophage", "baseMult": 270, "cd": 4, "maxLv": 5, "desc": "Déflagration (270% ATQ)."}]}
   ];
 
   const SKILL_TIERS = ["Base", "Amélioré", "Maîtrisé", "Absolu"];
@@ -241,7 +260,7 @@
       squad: ["conscrit_gi"],
       battleCount: 0,
       lastSummon: null,
-      lastLog: ["Prêt pour le déploiement v0.3.2 (Compétences 3-paliers, Données tactiques & Maîtrise)."]
+      lastLog: ["Prêt pour le déploiement v0.4.0 (Système de Combat 4v2, ATB Vitesse & Taux 1/9/10/20/60)."]
     };
   }
 
@@ -251,6 +270,7 @@
     RARITY_LABELS,
     DUPLICATE_ADAMANTIUM_BY_RARITY,
     SHARD_CONFIG,
+    SUMMON_RATES_V040,
     HEROES,
     SKILL_TIERS,
     SHARD_POOL,

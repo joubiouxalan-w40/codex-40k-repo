@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.3.2";
-  const CACHE_VERSION = "codex-40k-v0.3.2";
-  const STORAGE_KEY = "codex_40k_state_v032";
+  const APP_VERSION = "v0.4.0";
+  const CACHE_VERSION = "codex-40k-v0.4.0";
+  const STORAGE_KEY = "codex_40k_state_v040";
   const {
     FACTIONS,
     CLANS,
@@ -37,7 +37,10 @@
     upgradeHeroSkill,
     synthesizeTacticalData,
     getSkillMaxLevel,
-    getHeroSkillMasteryBonus
+    getHeroSkillMasteryBonus,
+    summonUnownedByRates,
+    createCombatState,
+    executeCombatAction
   } = root.GameEngine;
   const { runAllTests } = root.UnitTests;
 
@@ -134,11 +137,106 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.3.2)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.0)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
     }
+  }
+
+  let activeCombat = null;
+  let combatSelectedTargetUid = null;
+  let combatSelectedSkillId = "active";
+
+  function renderCombatCardHtml() {
+    if (!activeCombat) {
+      return `
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Combat Tactique 4v2 (ATB)</h2>
+            <span class="badge badge-faction">v0.4.0</span>
+          </div>
+          <p class="muted">4 alliés vs 2 adversaires. Jauge de vitesse proportionnelle à VIT : ciblez et choisissez vos compétences à chaque tour allié.</p>
+          <button type="button" id="btn-start-combat" class="btn btn-primary">Lancer un Combat 4v2</button>
+        </div>
+      `;
+    }
+
+    const activeUnit = activeCombat.units.find((u) => u.uid === activeCombat.activeUnitUid);
+    const allies = activeCombat.units.filter((u) => u.side === "ally");
+    const enemies = activeCombat.units.filter((u) => u.side === "enemy");
+
+    if (!combatSelectedTargetUid || !enemies.some((e) => e.uid === combatSelectedTargetUid && e.alive)) {
+      const firstAlive = enemies.find((e) => e.alive);
+      combatSelectedTargetUid = firstAlive ? firstAlive.uid : null;
+    }
+
+    const unitRow = (u, selectable) => {
+      const hpPct = Math.round((u.hp / Math.max(1, u.maxHp)) * 100);
+      const gPct = Math.min(100, Math.round(u.gauge));
+      const isAct = activeUnit && activeUnit.uid === u.uid;
+      const isSel = selectable && combatSelectedTargetUid === u.uid;
+      return `
+        <div class="combat-unit ${u.alive ? "" : "is-ko"} ${isAct ? "is-active-turn" : ""} ${isSel ? "is-selected-target" : ""}" ${selectable && u.alive ? `data-combat-target="${u.uid}"` : ""}>
+          <div class="card-header-row" style="margin-bottom:3px;">
+            <strong>${u.name} <span class="badge rarity-badge-${u.rarity}">${u.rarity}</span></strong>
+            <span class="muted">VIT ${u.spd} · ATB ${gPct}%</span>
+          </div>
+          <div class="combat-bar"><div class="combat-bar-hp" style="width:${hpPct}%"></div></div>
+          <div class="combat-bar"><div class="combat-bar-atb" style="width:${gPct}%"></div></div>
+          <div class="muted" style="margin-top:2px;">PV ${u.hp}/${u.maxHp} ${u.alive ? "" : "· K.O."}</div>
+        </div>
+      `;
+    };
+
+    let controlsHtml = "";
+    if (activeCombat.status === "ongoing" && activeUnit) {
+      if (activeUnit.side === "ally") {
+        const skBtns = (activeUnit.skills || []).filter((s) => s.kind !== "Passive").map((s) => {
+          const cd = activeUnit.skillCds[s.id] || 0;
+          const isSel = combatSelectedSkillId === s.id;
+          return `<button type="button" class="btn btn-sm ${isSel ? "btn-primary" : ""}" data-combat-skill="${s.id}" ${cd > 0 ? "disabled" : ""}>${s.name}${cd > 0 ? ` (CD ${cd})` : ""}</button>`;
+        }).join("");
+        controlsHtml = `
+          <div class="combat-controls">
+            <div class="muted">Tour de <strong>${activeUnit.name}</strong> — choisissez une cible ennemie et une compétence :</div>
+            <div class="faction-filter-bar">${skBtns}</div>
+            <button type="button" id="btn-combat-exec" class="btn btn-primary">Exécuter l'action</button>
+          </div>
+        `;
+      } else {
+        controlsHtml = `
+          <div class="combat-controls">
+            <div class="muted">Tour ennemi : <strong>${activeUnit.name}</strong> (cible aléatoire + meilleure compétence).</div>
+            <button type="button" id="btn-combat-exec" class="btn btn-primary">Résoudre le tour ennemi</button>
+          </div>
+        `;
+      }
+    } else {
+      controlsHtml = `
+        <div class="combat-controls">
+          <strong>${activeCombat.status === "victory" ? "VICTOIRE !" : "DÉFAITE"}</strong>
+          <button type="button" id="btn-start-combat" class="btn btn-primary">Nouveau Combat 4v2</button>
+        </div>
+      `;
+    }
+
+    const logHtml = (activeCombat.log || []).slice(0, 6).map((l) => `<div>${l}</div>`).join("");
+
+    return `
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Combat Tactique 4v2 — Tour ${activeCombat.turn}</h2>
+          <button type="button" id="btn-quit-combat" class="btn btn-sm">Quitter</button>
+        </div>
+        <div class="muted" style="margin-bottom:4px;">Adversaires (cliquez pour cibler)</div>
+        ${enemies.map((u) => unitRow(u, true)).join("")}
+        <div class="muted" style="margin:8px 0 4px;">Alliés</div>
+        ${allies.map((u) => unitRow(u, false)).join("")}
+        ${controlsHtml}
+        <div class="log-box" style="margin-top:8px;">${logHtml}</div>
+      </div>
+    `;
   }
 
   function renderDeployTab(container) {
@@ -208,6 +306,7 @@
     const logHtml = (state.lastLog || []).map((line) => `<div>${line}</div>`).join("");
 
     container.innerHTML = `
+      ${renderCombatCardHtml()}
       <div class="card">
         <div class="card-header-row">
           <h2>Escouade active (${squadList.length}/${MAX_SQUAD_SIZE})</h2>
@@ -249,6 +348,43 @@
         render();
       });
     });
+
+
+    const startCombatBtn = document.getElementById("btn-start-combat");
+    if (startCombatBtn) {
+      startCombatBtn.addEventListener("click", () => {
+        activeCombat = createCombatState(state);
+        combatSelectedTargetUid = null;
+        combatSelectedSkillId = "active";
+        render();
+      });
+    }
+    const quitCombatBtn = document.getElementById("btn-quit-combat");
+    if (quitCombatBtn) {
+      quitCombatBtn.addEventListener("click", () => {
+        activeCombat = null;
+        render();
+      });
+    }
+    container.querySelectorAll("[data-combat-target]").forEach((el) => {
+      el.addEventListener("click", () => {
+        combatSelectedTargetUid = el.getAttribute("data-combat-target");
+        render();
+      });
+    });
+    container.querySelectorAll("[data-combat-skill]").forEach((el) => {
+      el.addEventListener("click", () => {
+        combatSelectedSkillId = el.getAttribute("data-combat-skill");
+        render();
+      });
+    });
+    const execBtn = document.getElementById("btn-combat-exec");
+    if (execBtn) {
+      execBtn.addEventListener("click", () => {
+        activeCombat = executeCombatAction(activeCombat, state, combatSelectedTargetUid, combatSelectedSkillId);
+        render();
+      });
+    }
 
     const btn = document.getElementById("btn-skirmish");
     if (btn) {
@@ -846,6 +982,7 @@
         </div>
         
         ${lastSummonHtml}
+        <div style="margin-bottom:8px;"><button type="button" id="btn-summon-rates-v040" class="btn btn-primary">Tirage non obtenu (1% M / 9% P / 10% V / 20% B / 60% C)</button></div>
         <div class="shard-grid">${shardCardsHtml}</div>
       </div>
 
@@ -868,6 +1005,18 @@
       ${renderSummonResultModal()}
     `;
 
+    const ratesBtn = document.getElementById("btn-summon-rates-v040");
+    if (ratesBtn) {
+      ratesBtn.addEventListener("click", () => {
+        const out = summonUnownedByRates(state);
+        state = out.state;
+        if (out.ok && out.hero) {
+          summonPopup = { isNew: true, hero: out.hero, adamantiumGain: 0 };
+        }
+        saveState();
+        render();
+      });
+    }
     container.querySelectorAll("[data-summon]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const code = btn.getAttribute("data-summon");

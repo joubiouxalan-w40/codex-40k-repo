@@ -511,6 +511,192 @@
     return { ok: true, state: next, message: msg };
   }
 
+
+  // --- SYSTÈME DE TIRAGE v0.4.0 : 1% M / 9% P / 10% V / 20% B / 60% C parmi NON OBTENUS ---
+  function rollRarityV040(roll) {
+    const r = Math.max(0, Math.min(0.999999, Number(roll))) * 100;
+    if (r < 1) return "M";
+    if (r < 10) return "P";
+    if (r < 20) return "V";
+    if (r < 40) return "B";
+    return "C";
+  }
+
+  function summonUnownedByRates(state, rngFn = Math.random) {
+    const next = cloneState(state);
+    const owned = next.ownedHeroes || {};
+    const unowned = HEROES.filter((h) => !owned[h.id]);
+    if (unowned.length === 0) {
+      return { ok: false, state: next, message: "Tous les personnages du Codex sont déjà obtenus !" };
+    }
+    const targetRarity = rollRarityV040(rngFn());
+    let pool = unowned.filter((h) => h.rarity === targetRarity);
+    if (pool.length === 0) pool = unowned;
+    const picked = pool[Math.floor(Math.max(0, Math.min(0.999999, rngFn())) * pool.length)];
+    next.ownedHeroes[picked.id] = createHeroInstance();
+    if ((next.squad || []).length < MAX_SQUAD_SIZE) {
+      next.squad.push(picked.id);
+    }
+    const msg = `[Recrutement 1/9/10/20/60] ${picked.name} [${picked.rarity}] rejoint vos effectifs !`;
+    pushLog(next, msg);
+    return { ok: true, state: next, hero: picked, message: msg, isNew: true };
+  }
+
+  // --- MOTEUR DE COMBAT v0.4.0 (4 Alliés vs 2 Adversaires, Jauge de Vitesse ATB) ---
+  function createCombatState(state, allyIds = null, enemyIds = null) {
+    const chosenAllies = (Array.isArray(allyIds) && allyIds.length > 0
+      ? allyIds
+      : (state.squad || []).slice(0, 4)).slice(0, 4);
+
+    if (chosenAllies.length === 0) {
+      chosenAllies.push(HEROES[0].id);
+    }
+
+    const fallbackEnemies = HEROES.filter((h) => !chosenAllies.includes(h.id)).slice(0, 2).map((h) => h.id);
+    const chosenEnemies = (Array.isArray(enemyIds) && enemyIds.length >= 2
+      ? enemyIds.slice(0, 2)
+      : fallbackEnemies);
+
+    function makeUnit(heroId, side, slotIdx) {
+      const def = findHeroDef(heroId) || HEROES[0];
+      const inst = (side === "ally" && state.ownedHeroes && state.ownedHeroes[heroId])
+        ? state.ownedHeroes[heroId]
+        : { level: 1, rankStars: 1, gearPieces: 0 };
+      const stats = getHeroEffectiveStatsWithInventory(def.id, inst, side === "ally" ? (state.gearInventory || []) : []);
+      const skills = (Array.isArray(def.skills) && def.skills.length > 0) ? def.skills : [
+        { id: "active", kind: "Active", name: "Frappe", baseMult: 120, cd: 0, desc: "Attaque standard." }
+      ];
+      const skillCds = {};
+      skills.forEach((s) => { skillCds[s.id] = 0; });
+
+      return {
+        uid: `${side}-${slotIdx}-${def.id}`,
+        heroId: def.id,
+        name: def.name,
+        sigil: def.sigil,
+        rarity: def.rarity,
+        faction: def.faction,
+        side,
+        hp: stats.hp,
+        maxHp: stats.hp,
+        atk: stats.atk,
+        def: stats.def,
+        spd: Math.max(40, stats.spd),
+        gauge: 0,
+        alive: true,
+        skills,
+        skillCds
+      };
+    }
+
+    const units = []
+      .concat(chosenAllies.map((id, i) => makeUnit(id, "ally", i)))
+      .concat(chosenEnemies.map((id, i) => makeUnit(id, "enemy", i)));
+
+    const combat = {
+      turn: 0,
+      activeUnitUid: null,
+      status: "ongoing", // ongoing | victory | defeat
+      units,
+      log: [`Combat engagé : ${chosenAllies.length} Alliés vs ${chosenEnemies.length} Adversaires.`]
+    };
+    return advanceToNextTurn(combat);
+  }
+
+  function advanceToNextTurn(combat) {
+    const alliesAlive = combat.units.some((u) => u.side === "ally" && u.alive);
+    const enemiesAlive = combat.units.some((u) => u.side === "enemy" && u.alive);
+    if (!enemiesAlive) {
+      combat.status = "victory";
+      combat.activeUnitUid = null;
+      combat.log.unshift("VICTOIRE ! Tous les adversaires sont neutralisés.");
+      return combat;
+    }
+    if (!alliesAlive) {
+      combat.status = "defeat";
+      combat.activeUnitUid = null;
+      combat.log.unshift("DÉFAITE ! Votre escouade est hors de combat.");
+      return combat;
+    }
+
+    // Remplissage proportionnel à la capacité vitesse jusqu'à >= 100
+    let ready = combat.units.filter((u) => u.alive && u.gauge >= 100);
+    let safety = 0;
+    while (ready.length === 0 && safety < 50) {
+      combat.units.forEach((u) => {
+        if (u.alive) u.gauge += u.spd * 0.25;
+      });
+      ready = combat.units.filter((u) => u.alive && u.gauge >= 100);
+      safety++;
+    }
+
+    ready.sort((a, b) => (b.gauge - a.gauge) || (b.spd - a.spd));
+    const nextUnit = ready[0];
+    if (nextUnit) {
+      combat.activeUnitUid = nextUnit.uid;
+      combat.turn += 1;
+      // Décrémente les cooldowns au début du tour du combattant
+      Object.keys(nextUnit.skillCds || {}).forEach((k) => {
+        if (nextUnit.skillCds[k] > 0) nextUnit.skillCds[k] -= 1;
+      });
+    }
+    return combat;
+  }
+
+  function computeCombatDamage(attacker, defender, skillObj, skillLv = 1) {
+    const mult = (skillObj && skillObj.baseMult ? skillObj.baseMult : 100) * (1 + (Math.max(1, skillLv) - 1) * 0.14);
+    const raw = (attacker.atk * mult) / 100;
+    const mitigation = defender.def * 0.35;
+    return Math.max(12, Math.round(raw - mitigation));
+  }
+
+  function pickEnemyBestSkill(unit) {
+    const available = (unit.skills || []).filter((s) => s.kind !== "Passive" && (unit.skillCds[s.id] || 0) <= 0);
+    if (available.length === 0) return unit.skills[0] || { id: "active", name: "Attaque", baseMult: 100, cd: 0 };
+    available.sort((a, b) => (b.baseMult || 0) - (a.baseMult || 0));
+    return available[0];
+  }
+
+  function executeCombatAction(combat, state, targetUid = null, skillId = null, rngFn = Math.random) {
+    if (!combat || combat.status !== "ongoing") return combat;
+    const actor = combat.units.find((u) => u.uid === combat.activeUnitUid && u.alive);
+    if (!actor) return advanceToNextTurn(combat);
+
+    let chosenTarget = null;
+    let chosenSkill = null;
+
+    if (actor.side === "ally") {
+      chosenTarget = combat.units.find((u) => u.uid === targetUid && u.side === "enemy" && u.alive)
+        || combat.units.find((u) => u.side === "enemy" && u.alive);
+      chosenSkill = (actor.skills || []).find((s) => s.id === skillId && (actor.skillCds[s.id] || 0) <= 0)
+        || actor.skills[0];
+    } else {
+      // IA adverse : cible aléatoire, compétence la plus efficace disponible
+      const aliveAllies = combat.units.filter((u) => u.side === "ally" && u.alive);
+      chosenTarget = aliveAllies[Math.floor(Math.max(0, Math.min(0.999999, rngFn())) * aliveAllies.length)];
+      chosenSkill = pickEnemyBestSkill(actor);
+    }
+
+    if (!chosenTarget) return advanceToNextTurn(combat);
+
+    const skLv = (actor.side === "ally" && state.skillLevels && state.skillLevels[actor.heroId] && state.skillLevels[actor.heroId][chosenSkill.id]) || 1;
+    const dmg = computeCombatDamage(actor, chosenTarget, chosenSkill, skLv);
+    chosenTarget.hp = Math.max(0, chosenTarget.hp - dmg);
+    if (chosenTarget.hp === 0) chosenTarget.alive = false;
+
+    if (chosenSkill.cd > 0) {
+      actor.skillCds[chosenSkill.id] = chosenSkill.cd;
+    }
+    actor.gauge = Math.max(0, actor.gauge - 100);
+
+    const sideTag = actor.side === "ally" ? "[ALLIÉ]" : "[ENNEMI]";
+    const koTag = chosenTarget.alive ? "" : " — K.O. !";
+    combat.log.unshift(`T${combat.turn} ${sideTag} ${actor.name} utilise ${chosenSkill.name} sur ${chosenTarget.name} : -${dmg} PV${koTag}`);
+    combat.log = combat.log.slice(0, 18);
+
+    return advanceToNextTurn(combat);
+  }
+
   function getHeroEffectiveStats(heroId, inst) {
     const def = findHeroDef(heroId);
     if (!def) return { hp: 0, atk: 0, def: 0, spd: 0 };
@@ -542,6 +728,12 @@
     upgradeHeroSkill,
     synthesizeTacticalData,
     getSkillMaxLevel,
-    getHeroSkillMasteryBonus
+    getHeroSkillMasteryBonus,
+    rollRarityV040,
+    summonUnownedByRates,
+    createCombatState,
+    executeCombatAction,
+    pickEnemyBestSkill,
+    advanceToNextTurn
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

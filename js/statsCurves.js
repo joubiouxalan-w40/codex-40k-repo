@@ -3,7 +3,8 @@
     C: 0.85,
     B: 1.0,
     V: 1.2,
-    P: 1.4
+    P: 1.4,
+    M: 1.75
   };
 
   function xpForNextLevel(level) {

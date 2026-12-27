@@ -777,7 +777,7 @@ html, body {
   display: block;
 }
 
-/* Arsenal style Raid: Shadow Legends (v0.3.2) */
+/* Arsenal style Raid: Shadow Legends (v0.4.0) */
 .rsl-roster-strip {
   display: flex;
   gap: 7px;
@@ -1147,4 +1147,51 @@ button.rsl-slot {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* Combat v0.4.0 & Rareté Mythique (M) */
+.combat-unit {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px;
+  margin-bottom: 6px;
+}
+.combat-unit.is-active-turn {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 10px rgba(242, 196, 90, 0.25);
+}
+.combat-unit.is-selected-target {
+  outline: 2px solid #e74c3c;
+}
+.combat-unit.is-ko {
+  opacity: 0.45;
+  filter: grayscale(0.9);
+}
+.combat-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.combat-bar-hp {
+  height: 100%;
+  background: linear-gradient(90deg, #27ae60, #2ecc71);
+}
+.combat-bar-atb {
+  height: 100%;
+  background: linear-gradient(90deg, #3498db, #4ea8de);
+}
+.combat-controls {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rarity-M { border-color: #ff4d4d !important; }
+.badge.rarity-badge-M {
+  color: #ff9c9c;
+  border-color: rgba(255, 77, 77, 0.7);
+  background: rgba(255, 77, 77, 0.16);
 }
