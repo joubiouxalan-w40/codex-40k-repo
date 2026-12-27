@@ -1,10 +1,9 @@
 (function (root) {
-  const APP_VERSION = "v0.4.1";
-  const CACHE_VERSION = "codex-40k-v0.4.1";
-  const STORAGE_KEY = "codex_40k_state_v041";
+  const APP_VERSION = "v0.4.2";
+  const CACHE_VERSION = "codex-40k-v0.4.2";
+  const STORAGE_KEY = "codex_40k_state_v042";
   const {
     FACTIONS,
-    CLANS,
     RARITY_LABELS,
     DUPLICATE_ADAMANTIUM_BY_RARITY,
     SHARD_CONFIG,
@@ -46,7 +45,6 @@
 
   let activeTab = "deploy";
   let factionFilter = "ALL";
-  let clanFilter = "ALL";
   let inspectedHeroId = null;
   let summonPopup = null;
   let arsenalSelectedHeroId = null;
@@ -137,7 +135,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.1)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.2)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;
@@ -247,11 +245,11 @@
         </div>
         <div class="combat-arena">
           <div class="combat-col">
-            <div class="muted combat-col-title">Alliés (Gauche)</div>
+            <div class="muted combat-col-title">Alliés</div>
             ${allies.map((u) => unitCard(u, false)).join("")}
           </div>
           <div class="combat-col">
-            <div class="muted combat-col-title">Adversaires (Droite · cibler)</div>
+            <div class="muted combat-col-title">Adversaires · cibler</div>
             ${enemies.map((u) => unitCard(u, true)).join("")}
           </div>
         </div>
@@ -312,7 +310,7 @@
                 <span class="badge badge-faction">${def.faction}</span>
                 <span class="badge">${def.rarity}</span>
               </div>
-              <div class="muted">${FACTIONS[def.faction] || def.faction} · ${CLANS[def.clan] || def.clan} · Niv.${inst.level}</div>
+              <div class="muted">${FACTIONS[def.faction] || def.faction} · Niv.${inst.level}</div>
             </div>
           </div>
           <div class="row-actions">
@@ -845,7 +843,6 @@
             <div class="modal-tags">
               <span class="badge">${h.rarity}</span>
               <span class="badge badge-faction">${FACTIONS[h.faction] || h.faction}</span>
-              <span class="badge">${CLANS[h.clan] || h.clan}</span>
               <span class="badge">${h.race}</span>
             </div>
             <div class="muted">${h.skill ? h.skill.name : ""}</div>
@@ -896,7 +893,6 @@
               <div class="muted">${owned ? "Recruté" : "Non recruté"} · Doublon : +${dupGain} Adam.</div>
               <div class="modal-tags">
                 <span class="badge badge-faction">${FACTIONS[def.faction] || def.faction}</span>
-                <span class="badge">${CLANS[def.clan] || def.clan}</span>
                 <span class="badge">${def.race}</span>
               </div>
             </div>
@@ -966,22 +962,8 @@
       return `<button type="button" class="btn btn-sm ${factionFilter === code ? "btn-active" : ""}" data-filter-faction="${code}">${label}</button>`;
     }).join("");
 
-    const availableClans = Object.keys(CLANS).filter((cKey) =>
-      HEROES.some((h) => (factionFilter === "ALL" || h.faction === factionFilter) && h.clan === cKey)
-    );
-    if (clanFilter !== "ALL" && !availableClans.includes(clanFilter)) {
-      clanFilter = "ALL";
-    }
-
-    const clanBtnsHtml = ["ALL"].concat(availableClans).map((cKey) => {
-      const label = cKey === "ALL" ? "Tous clans" : CLANS[cKey];
-      return `<button type="button" class="btn btn-sm ${clanFilter === cKey ? "btn-active" : ""}" data-filter-clan="${cKey}">${label}</button>`;
-    }).join("");
-
     const filteredHeroes = HEROES.filter((h) => {
-      const matchFaction = factionFilter === "ALL" || h.faction === factionFilter;
-      const matchClan = clanFilter === "ALL" || h.clan === clanFilter;
-      return matchFaction && matchClan;
+      return factionFilter === "ALL" || h.faction === factionFilter;
     });
 
     const ownedCount = Object.keys(state.ownedHeroes || {}).length;
@@ -1024,8 +1006,6 @@
         <div class="filter-section">
           <div class="muted filter-label">Faction</div>
           <div class="faction-filter-bar">${factionBtnsHtml}</div>
-          <div class="muted filter-label">Clan</div>
-          <div class="faction-filter-bar">${clanBtnsHtml}</div>
         </div>
         <div class="hero-square-grid">
           ${squareGridHtml || '<p class="muted">Aucun personnage pour ce filtre.</p>'}
@@ -1095,14 +1075,6 @@
     container.querySelectorAll("[data-filter-faction]").forEach((btn) => {
       btn.addEventListener("click", () => {
         factionFilter = btn.getAttribute("data-filter-faction") || "ALL";
-        clanFilter = "ALL";
-        render();
-      });
-    });
-
-    container.querySelectorAll("[data-filter-clan]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        clanFilter = btn.getAttribute("data-filter-clan") || "ALL";
         render();
       });
     });
@@ -1143,13 +1115,14 @@
   }
 
   function renderHeroArt(heroDef, fallbackSigil) {
+    const initials = getHeroInitials(heroDef, fallbackSigil);
     if (heroDef && heroDef.portrait && String(heroDef.portrait).trim() !== "") {
       const src = heroDef.portrait.startsWith("./") || heroDef.portrait.startsWith("assets/")
         ? (heroDef.portrait.startsWith("./") ? heroDef.portrait : "./" + heroDef.portrait)
         : heroDef.portrait;
-      return `<img class="hero-portrait-img" src="${src}" alt="${heroDef.name || ""}" loading="lazy" onerror="this.outerHTML='<span class=\'hero-initials\'>${getHeroInitials(heroDef, fallbackSigil)}</span>'">`;
+      return `<img class="hero-portrait-img" src="${src}" alt="${heroDef.name || ""}" loading="lazy" onerror="this.outerHTML='<span class=\'hero-initials\'>${initials}</span>'">`;
     }
-    return `<span class="hero-initials">${getHeroInitials(heroDef, fallbackSigil)}</span>`;
+    return `<span class="hero-initials">${initials}</span>`;
   }
 
   function render() {

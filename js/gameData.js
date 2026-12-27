@@ -285,7 +285,7 @@
       squad: ["conscrit_gi"],
       battleCount: 0,
       lastSummon: null,
-      lastLog: ["Prêt pour le déploiement v0.4.1 (Système de Combat 4v2, ATB Vitesse & Taux 1/9/10/20/60)."]
+      lastLog: ["Prêt pour le déploiement v0.4.2 (Système de Combat 4v2, ATB Vitesse & Taux 1/9/10/20/60)."]
     };
   }
 
