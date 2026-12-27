@@ -1,7 +1,7 @@
 (function (root) {
-  const APP_VERSION = "v0.4.2";
-  const CACHE_VERSION = "codex-40k-v0.4.2";
-  const STORAGE_KEY = "codex_40k_state_v042";
+  const APP_VERSION = "v0.4.3.1";
+  const CACHE_VERSION = "codex-40k-v0.4.3.1";
+  const STORAGE_KEY = "codex_40k_state_v0431";
   const {
     FACTIONS,
     RARITY_LABELS,
@@ -135,7 +135,7 @@
     if (!banner) return;
     if (testResult.ok) {
       banner.className = "test-banner ok";
-      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.2)`;
+      banner.textContent = `Tests unitaires : ${testResult.passed}/${testResult.total} validés (v0.4.3.1)`;
     } else {
       banner.className = "test-banner fail";
       banner.textContent = `Tests en échec : ${testResult.error || "erreur inconnue"}`;

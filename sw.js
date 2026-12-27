@@ -1,4 +1,4 @@
-const CACHE_NAME = "codex-40k-v0.4.2";
+const CACHE_NAME = "codex-40k-v0.4.3.1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,10 @@ const ASSETS = [
   "./assets/imperium/cultiste_ch.png",
   "./assets/imperium/marine_ch.png",
   "./assets/imperium/sorcier_ch.png",
+  "./assets/xenos/termagant_ty.jpg",
+  "./assets/xenos/carnifex_ty.jpg",
+  "./assets/xenos/swarmlord_ty.jpg",
+  "./assets/xenos/warrior_ne.jpg",
   "./js/statsCurves.js",
   "./js/gameData.js",
   "./js/gameEngine.js",

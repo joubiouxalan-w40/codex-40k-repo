@@ -777,7 +777,7 @@ html, body {
   display: block;
 }
 
-/* Arsenal style Raid: Shadow Legends (v0.4.2) */
+/* Arsenal style Raid: Shadow Legends (v0.4.3.1) */
 .rsl-roster-strip {
   display: flex;
   gap: 7px;
@@ -1149,7 +1149,7 @@ button.rsl-slot {
   margin-top: 6px;
 }
 
-/* Combat v0.4.2 & Rareté Mythique (M) */
+/* Combat v0.4.3.1 & Rareté Mythique (M) */
 .combat-unit {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1196,7 +1196,7 @@ button.rsl-slot {
   background: rgba(255, 77, 77, 0.16);
 }
 
-/* Combat Arena v0.4.2 : Alliés à gauche, Adversaires à droite */
+/* Combat Arena v0.4.3.1 : Alliés à gauche, Adversaires à droite */
 .combat-arena {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1259,7 +1259,7 @@ button.rsl-slot {
   text-transform: uppercase;
 }
 
-/* ===== v0.4.2 Layout Fixes & Global Initials ===== */
+/* ===== v0.4.3.1 Layout Fixes & Global Initials ===== */
 .card {
   overflow: hidden;
 }
